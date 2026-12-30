@@ -46,6 +46,13 @@ interface BranchWorkspace {
         maxBytes: Long = DEFAULT_MAX_BYTES,
     ): BranchCopyResult?
 
+    /** When re-asking with separately handled attachments, copy only generated audio, images and video, with the same directory limits as [copyInbox]. */
+    suspend fun copyGeneratedMedia(
+        sourceId: String,
+        targetId: String,
+        maxBytes: Long = DEFAULT_MAX_BYTES,
+    ): BranchCopyResult? = null
+
     /** Copies the inbox once and returns the result for each sandbox path in input order; only files actually committed this time are COPIED. */
     suspend fun copyInboxForRetry(
         sourceId: String,
@@ -72,6 +79,12 @@ class AndroidBranchWorkspace(
     constructor(context: Context) : this(SandboxDirs(context), WorkspaceResolver.resolver(context))
 
     override suspend fun copyInbox(sourceId: String, targetId: String, maxBytes: Long): BranchCopyResult? =
+        copyBranchFiles(sourceId, targetId, maxBytes, includeInbox = true)
+
+    override suspend fun copyGeneratedMedia(sourceId: String, targetId: String, maxBytes: Long): BranchCopyResult? =
+        copyBranchFiles(sourceId, targetId, maxBytes, includeInbox = false)
+
+    private suspend fun copyBranchFiles(sourceId: String, targetId: String, maxBytes: Long, includeInbox: Boolean): BranchCopyResult? =
         dirs.tree.shared {
             withContext(Dispatchers.IO) {
                 val src = resolveWorkspace(sourceId)
@@ -79,9 +92,9 @@ class AndroidBranchWorkspace(
                 if (src == dst) return@withContext null
                 val srcDir = dirs.workspace(src)
                 val dstDir = dirs.workspace(dst)
-                // Copy the four directories independently: one that is absent or fails returns null without affecting the others
+                // Each directory is copied independently; retries do not process the inbox again.
                 val results = listOfNotNull(
-                    copyInboxTree(srcDir, dstDir, maxBytes),
+                    if (includeInbox) copyInboxTree(srcDir, dstDir, maxBytes) else null,
                     copyGeneratedAudioTree(srcDir, dstDir, maxBytes),
                     copyGeneratedImagesTree(srcDir, dstDir, maxBytes),
                     copyGeneratedVideoTree(srcDir, dstDir, maxBytes),

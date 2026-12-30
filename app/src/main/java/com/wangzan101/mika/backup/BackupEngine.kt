@@ -15,6 +15,7 @@ import kotlinx.serialization.json.put
 import java.io.ByteArrayOutputStream
 import java.io.File
 import java.nio.file.Files
+import java.nio.file.StandardCopyOption
 import java.io.InputStream
 import java.io.OutputStream
 import java.util.Base64
@@ -145,9 +146,15 @@ class BackupEngine(
         private const val MANIFEST_PATH = "manifest.json"
         private const val SPOOL_PREFIX = "mika-backup-"
 
+        // Shared by backup instances and startup cleanup: creating and registering staging directories must happen under the same lock.
+        private val activeSpools = mutableSetOf<File>()
+
         /** Delete all staging directories in [root] left behind when the process was killed halfway through a previous export or import (they hold unzipped plaintext); clean once at startup, no need to wait until the backup page is opened next time. */
         internal fun cleanStaleSpool(root: File) {
-            root.listFiles { f -> f.name.startsWith(SPOOL_PREFIX) }?.forEach { it.deleteRecursively() }
+            val stale = synchronized(activeSpools) {
+                root.listFiles { f -> f.name.startsWith(SPOOL_PREFIX) && f.absoluteFile !in activeSpools }.orEmpty()
+            }
+            stale.forEach { it.deleteRecursively() }
         }
         internal const val PROVIDER_KEYS_PATH = "settings/provider-keys.json"
         internal const val PROVIDER_HEADERS_PATH = "settings/provider-headers.json"
@@ -350,12 +357,19 @@ class BackupEngine(
     private fun <T> withSpool(block: (File) -> T): T {
         // Clear any spool left over from a previous run that was killed mid-way (also cleared at startup, see [cleanStaleSpool])
         spoolRoot?.let(::cleanStaleSpool)
-        val spool = (spoolRoot?.also { it.mkdirs() }?.let { Files.createTempDirectory(it.toPath(), SPOOL_PREFIX) }
-            ?: Files.createTempDirectory(SPOOL_PREFIX)).toFile()
+        val spool = synchronized(activeSpools) {
+            val path = spoolRoot?.also { it.mkdirs() }?.let { Files.createTempDirectory(it.toPath(), SPOOL_PREFIX) }
+                ?: Files.createTempDirectory(SPOOL_PREFIX)
+            path.toFile().absoluteFile.also { activeSpools.add(it) }
+        }
         try {
             return block(spool)
         } finally {
-            spool.deleteRecursively()
+            try {
+                spool.deleteRecursively()
+            } finally {
+                synchronized(activeSpools) { activeSpools.remove(spool) }
+            }
         }
     }
 
@@ -448,16 +462,22 @@ class BackupEngine(
                         else -> bytes
                     }
                     target.parentFile?.mkdirs()
-                    val tmp = File(target.parentFile, "${target.name}.import-tmp")
-                    tmp.writeBytes(out)
+                    // Any suffix in the same directory may be real data. Both staging and rollback use exclusive new files and never occupy a user file name.
+                    val tmp = Files.createTempFile(target.parentFile!!.toPath(), "mika-import-", ".tmp").toFile()
                     staged += tmp to target
+                    tmp.writeBytes(out)
                 }
                 released = true
                 beforeReplace()
                 // Old files are renamed aside first and deleted only after all new ones are placed and obsolete ones moved away; on mid-way failure, remove placed files and rename the kept ones back
                 fun setAside(file: File, failure: String) {
-                    val kept = File(file.parentFile, "${file.name}.import-old")
-                    if (!file.renameTo(kept)) throw BackupException("$failure ${file.name}")
+                    val kept = Files.createTempFile(file.parentFile!!.toPath(), "mika-old-", ".tmp").toFile()
+                    try {
+                        Files.move(file.toPath(), kept.toPath(), StandardCopyOption.REPLACE_EXISTING)
+                    } catch (e: java.io.IOException) {
+                        kept.delete()
+                        throw BackupException("$failure ${file.name}: ${e.message}")
+                    }
                     aside += kept to file
                 }
                 staged.forEach { (tmp, target) ->

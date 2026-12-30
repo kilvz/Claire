@@ -376,12 +376,13 @@ class VoiceCatalogStore(
     }
 
     /**
-     *Dispose of the models in the catalog that have been offline by the service provider (see [RetiredVoiceModels]): replace those with replacement ids, and replace the selection, backup chain, and verification records accordingly.;
-     * This ability will be removed if it expires and is not replaced. Select it and clear it by [pruneSelections]. The reading will return to the system reading and the name will be recorded.
-     *[VoiceCatalogSnapshot.shutDownNotice] Prompt once。
-     *Which host the request is sent to: the interface address filled in the binding; if not filled in, the chat account will be used ([providerBaseUrl] check by account id),
-     * Realtime models fall back to the protocol default address. If the replacement uses another TTS interface, switch the TTS config to the new interface (if the new interface lacks the voice, use the default).
-     * If the same service already has the replacement id, merge into that entry: keep the existing capabilities and fill in the missing ones. If nothing needs replacing, write nothing.
+     * Dispose of the models in the catalog that have been offline by the service provider (see [RetiredVoiceModels]): replace those with replacement ids, and replace the selection, backup chain, and verification records accordingly.
+     * A capability that expires without a replacement is removed; selections using it are cleared by [pruneSelections], read-aloud falls back to the system voice, and its name is recorded in
+     * [VoiceCatalogSnapshot.shutDownNotice] to show once.
+     * Which host the request is sent to: the interface address stored in the binding; when empty, borrow the chat account's ([providerBaseUrl] looked up by account id);
+     * realtime models fall back to the protocol default address. If the replacement uses another TTS interface, switch the TTS config to the new interface (if the new interface lacks the voice, use the default).
+     * If the same service already has the replacement id, merge into that entry: keep existing capabilities and fill in missing ones.
+     * Old preset voices that no longer work are also cleared here ([RetiredVoiceModels.withoutPresetVoices]). Write nothing when nothing needs replacing.
      */
     @Synchronized
     fun retireModels(
@@ -395,13 +396,14 @@ class VoiceCatalogStore(
         commit { next }
     }
 
-    /** What [retireModels] replaces [current] with; null if nothing to replace. Compute only, no write. */
+    /** What [retireModels] replaces [saved] with; null if nothing to replace. Compute only, no write. */
     private fun retired(
-        current: VoiceCatalogSnapshot,
+        saved: VoiceCatalogSnapshot,
         providerBaseUrl: (String) -> String?,
         today: LocalDate,
         shutdowns: List<RetiredVoiceModels.Shutdown>,
     ): VoiceCatalogSnapshot? {
+        val current = saved.copy(models = saved.models.map(RetiredVoiceModels::withoutPresetVoices))
         val services = current.services.associateBy { it.id }
         val retirements = HashMap<Pair<String, String>, RetiredVoiceModels.Retirement>()
         val stops = HashMap<Pair<String, String>, Set<VoiceCapability>>()
@@ -415,7 +417,7 @@ class VoiceCatalogStore(
             listed.filter { RetiredVoiceModels.shutDown(hosts[it], it, model.id, today, shutdowns) }.toSet()
                 .takeIf { it.isNotEmpty() }?.let { stops[model.serviceId to model.id] = it }
         }
-        if (retirements.isEmpty() && stops.isEmpty()) return null
+        if (retirements.isEmpty() && stops.isEmpty()) return current.takeIf { it != saved }
         val renames = retirements.mapValues { it.value.to }
         fun VoiceModelRef.renamed() = renames[serviceId to modelId]?.let { copy(modelId = it) } ?: this
         fun VoiceModelRef.stopped() = stops[serviceId to modelId]?.contains(capability) == true

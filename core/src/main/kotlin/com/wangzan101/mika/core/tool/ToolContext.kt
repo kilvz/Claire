@@ -97,6 +97,9 @@ internal class ToolContext(
     var refusedPay: ConfirmationRequest? = null
     /** Whether this task has successfully opened an app. */
     var appOpened = false
+
+    /** Resource IDs of inputs where phone_type_text successfully typed with a ref in this task (phone_run uses this when several inputs share the same name). */
+    val typedResourceIds = LinkedHashSet<String>()
     /** This call's id; actions inside page scripts are numbered from it. */
     var callId = ""
     /** Which external MCP connector (the name from configuration) this call reached; non-null only while dispatch is inside an MCP operation, and it goes into the run record. */

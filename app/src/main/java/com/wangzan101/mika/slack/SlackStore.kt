@@ -56,6 +56,8 @@ private data class SlackState(
     val seenTs: List<String> = emptyList(),
     /** conversations.history only backfills the owner's top-level DMs, and the cursor only follows those messages. */
     val dmHistoryCursor: String? = null,
+    /** Start of a top-level DM whose catch-up has started but not finished; live messages only advance dmHistoryCursor. */
+    val pendingHistoryFrom: String? = null,
     /** Max reply ts collected per message thread in DMs: when backfilling replies on reconnect, only take those after it, to avoid repeatedly pulling old replies. */
     val dmThreadCursors: Map<String, String> = emptyMap(),
     /** Id of the latest follow-up ask sent in DMs and the message thread it lives in (a top-level ask records its own ts); catch-up after disconnect uses this to recover replies in that thread. */
@@ -153,13 +155,28 @@ class SlackStore internal constructor(
     }
 
     /** Offline catch-up starts after this; empty when no messages have been received yet (just paired), so nothing is backfilled. */
-    @Synchronized internal fun catchUpCursor(): String? = state.dmHistoryCursor
+    @Synchronized internal fun catchUpCursor(): String? = state.pendingHistoryFrom ?: state.dmHistoryCursor
+
+    /** Save the start point before connecting the socket; on failure, cancel or process restart, resume catch-up from the same position. */
+    @Synchronized internal fun beginCatchUp(account: SlackAccount): SlackCatchUpState {
+        val snapshot = catchUpState(account)
+        if (current() == account && snapshot.dmCursor != state.pendingHistoryFrom) {
+            writeState(state.copy(pendingHistoryFrom = snapshot.dmCursor))
+        }
+        return snapshot
+    }
+
+    @Synchronized internal fun completeCatchUp(account: SlackAccount, from: String?) {
+        if (from != null && current() == account && state.pendingHistoryFrom == from) {
+            writeState(state.copy(pendingHistoryFrom = null))
+        }
+    }
 
     /** Snapshot the catch-up start point before reconnecting (top-level cursor, per-thread cursors, recent DM thread and current ask thread), so real-time events right after connecting don't overwrite the missed window. */
     @Synchronized internal fun catchUpState(account: SlackAccount? = _account.value): SlackCatchUpState {
         val lastThread = account?.let { state.recentThreads[peerKey(ChannelPeer(SlackChannel.ID, it.ownerUserId, it.dmChannelId))] }
         return SlackCatchUpState(
-            dmCursor = state.dmHistoryCursor,
+            dmCursor = catchUpCursor(),
             threadCursors = state.dmThreadCursors,
             lastDmThread = lastThread,
             activeAskId = state.activeAskId,

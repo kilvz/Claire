@@ -67,7 +67,7 @@ class TelegramChannel(
         sendText = { account, text ->
             val chat = chatOf(peer, account)
             // In a topic group, fall back to the topic the message was sent in (the same meaning as Discord/Slack keeping it in the original string); null when not a topic group, so don't send
-            val topic = store.lastTopic(peer)
+            val topic = topicOf(peer)
             if (delivery is Delivery.Progress) {
                 runCatching { api.sendChatAction(account.botToken, chat, "typing", topic) }
             }
@@ -90,7 +90,7 @@ class TelegramChannel(
             return SendOutcome.Failed
         }
         if (!store.accepts(peer, account)) return SendOutcome.Failed
-        api.sendPhoto(account.botToken, chatOf(peer, account), bytes, photoFileName(delivery), messageThreadId = store.lastTopic(peer))
+        api.sendPhoto(account.botToken, chatOf(peer, account), bytes, photoFileName(delivery), messageThreadId = topicOf(peer))
         return SendOutcome.Delivered
     }
 
@@ -201,12 +201,12 @@ class TelegramChannel(
             part.replyToMessage?.userText()?.takeIf { it.isNotBlank() }
         }
         val quotesMessage = parts.any { it.replyToMessage != null }
-        val peer: ChannelPeer
+        val senderPeer: ChannelPeer
         val body: String
         when (first.chat.type) {
             "private" -> {
                 if (sender.id != account.ownerUserId) return true
-                peer = store.messagePeer(account) ?: return false
+                senderPeer = store.messagePeer(account) ?: return false
                 body = userText
             }
             "group", "supergroup" -> {
@@ -216,13 +216,14 @@ class TelegramChannel(
                 if (ChannelGroupMentions.isBareMention(body,
                         hasAttachments = parts.any { directImageOf(it) != null || it.hasNonImageAttachment() },
                         quotesMessage = quotesMessage)) return true
-                peer = store.groups.peer(ID, sender.id.toString(), first.chat.id.toString()) ?: return true
+                senderPeer = store.groups.peer(ID, sender.id.toString(), first.chat.id.toString()) ?: return true
             }
             else -> return true
         }
 
-        // In a topic group, replies must land back in the topic the message was sent in: results and questions arrive only after the turn ends, when only what the ledger recorded is left
-        store.rememberTopic(peer, parts.firstNotNullOfOrNull { it.topicId })
+        // Regular topics are remembered too; null is left for schedules and old tasks with no bound reply position.
+        val topic = parts.firstNotNullOfOrNull { it.topicId }
+        val peer = senderPeer.copy(replyReference = topic?.toString() ?: "general")
         val rawText = composePromptText(body, quotedText)
         val askId = inbox.inputAskId(peer.threadId)
         val directImages = parts.mapNotNull { directImageOf(it) }
@@ -315,6 +316,9 @@ class TelegramChannel(
     }
 
     /** A turn in a group goes back to the group; a private chat goes back to the owner's private chat. */
+    private fun topicOf(peer: ChannelPeer): Long? =
+        if (peer.replyReference == null) store.lastTopic(peer) else peer.replyReference?.toLongOrNull()
+
     private fun chatOf(peer: ChannelPeer, account: TelegramAccount): Long = peer.group?.toLong() ?: account.ownerChatId
 
     private fun current(account: TelegramAccount, input: ChannelInputSink) =

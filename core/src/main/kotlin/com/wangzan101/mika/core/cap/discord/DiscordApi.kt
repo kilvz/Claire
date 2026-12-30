@@ -79,6 +79,7 @@ data class DiscordMessage(
     /** Stickers are not in [attachments] (the protocol puts them in a separate array); only presence is checked, content does not enter the task. */
     val stickers: List<JsonElement> = emptyList(),
     @SerialName("referenced_message") val referencedMessage: DiscordReferencedMessage? = null,
+    @SerialName("sticker_items") val stickerItems: List<JsonElement> = emptyList(),
 )
 
 @Serializable

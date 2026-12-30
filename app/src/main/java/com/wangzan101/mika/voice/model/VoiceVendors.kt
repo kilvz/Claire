@@ -431,10 +431,10 @@ object VoiceVendors {
     // ---- Vendors with their own protocols ----
 
     private val elevenLabs = keyOnly("elevenlabs", "ElevenLabs", VendorModelLists.elevenLabs()) { s ->
-        val voices = listOf("21m00Tcm4TlvDq8ikWAM", "EXAVITQu4vr4xnSDxMaL", "pNInz6obpgDQGcFmaJgB", "ErXwobaYiN019PkySvjV")
+        // Do not hard-code voice IDs: official default voices expire, and voice libraries require a paid plan. When no voice is selected, use the first voice in the account before synthesis (see VendorTts.elevenLabs)
         listOf(stt(s, "scribe_v1", "Scribe", SttBinding(SttProtocol.ElevenLabsUpload))) +
             listOf("eleven_multilingual_v2" to "Multilingual v2", "eleven_flash_v2_5" to "Flash v2.5").map { (id, name) ->
-                tts(s, id, name, TtsBinding(TtsProtocol.ElevenLabsSpeech, voice = voices.first(), voices = voices))
+                tts(s, id, name, TtsBinding(TtsProtocol.ElevenLabsSpeech))
             }
     }
 

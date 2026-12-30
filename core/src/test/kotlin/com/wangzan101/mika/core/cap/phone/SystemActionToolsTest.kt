@@ -57,6 +57,19 @@ class SystemActionToolsTest {
         assertNull(r["hint"])
     }
 
+    /** Time handed to the model must not vary with UI language: under Persian, `String.format` produces Persian digits; here it must stay ASCII. */
+    @Test fun requestedAlarmTimeKeepsAsciiDigitsUnderAPersianLocale() = runTest {
+        val before = java.util.Locale.getDefault()
+        try {
+            java.util.Locale.setDefault(java.util.Locale.forLanguageTag("fa-IR"))
+            val screen = SystemScreen { SystemActionResult(ActionResult.Ok(), "com.example.clock", alarmReadable = true, nextAlarmAfter = at(9, 40, 1)) }
+            val r = toolDispatcher(screen).execute(call("phone_set_alarm", """{"hour":8,"minute":5}""")).content
+            assertEquals("08:05", r["requested"]!!.jsonObject.s("time"))
+        } finally {
+            java.util.Locale.setDefault(before)
+        }
+    }
+
     @Test fun earlierAlarmHidesTheNewOne() = runTest {
         // an alarm is due in one minute; the one to set is two hours from now
         val earlier = System.currentTimeMillis() + 60_000

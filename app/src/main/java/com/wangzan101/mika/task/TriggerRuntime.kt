@@ -34,7 +34,6 @@ import com.wangzan101.mika.core.trigger.ConditionOutcome
 import com.wangzan101.mika.core.trigger.TriggerSnapshot
 import com.wangzan101.mika.core.trigger.TriggerWindow
 import com.wangzan101.mika.core.trigger.TriggerWindowState
-import com.wangzan101.mika.core.trigger.rescheduledTo
 import com.wangzan101.mika.core.trigger.TriggerEdit
 import com.wangzan101.mika.core.trigger.EditedSchedule
 import com.wangzan101.mika.core.trigger.afterCheck
@@ -206,9 +205,7 @@ object TriggerRuntime {
 
     @Synchronized fun reschedule(context: Context, id: String, nextAtMs: Long) {
         val store = store(context)
-        store.get(id)?.let { trigger ->
-            store.upsert(trigger.rescheduledTo(nextAtMs, store.windows()))
-        }
+        store.reschedule(id, nextAtMs)
         engine(context, store).rearm(System.currentTimeMillis())
     }
 
@@ -503,10 +500,12 @@ internal fun writeUncertainTurn(
  * The result [turn] of this scheduled task run has been recorded in the conversation [threadId] where the plan lives. A plan created in chat hangs under a sub-conversation dispatched by the front desk; sub-conversations don't appear in the list and can't be searched
  * (see [ConversationStore.shownConversation]), so also write a report line in the chat it belongs to, saying what was done.
  * The task still runs in the sub-conversation as before (its workspace and context are there). When the plan is already in a visible conversation, do nothing; when the same run comes again, update that line.
+ * Runs whose run record could not be opened (no main model configured, or the run record failed to start and the task still runs) have no [Turn.runId]: use [runKey] instead and still write the line.
  */
-internal fun reportScheduled(conversations: ConversationStore, threadId: String, turn: Turn, files: List<SharedFile> = emptyList()) {
+internal fun reportScheduled(conversations: ConversationStore, threadId: String, turn: Turn, files: List<SharedFile> = emptyList(), runKey: String? = null) {
     val parent = conversations.availableDeskParent(threadId) ?: return
-    val runId = DeskTurn.RUN_PREFIX + (turn.runId ?: return)
+    // A run whose run record could not be opened (no main model configured, or the run record failed to start and the task still runs) has no id: use the run's own id instead and still write the line
+    val runId = DeskTurn.RUN_PREFIX + (turn.runId ?: runKey?.let { NO_RECORD_RUN_PREFIX + it } ?: return)
     val result = if (turn.status == "cancelled") tr(R.string.desk_report_cancelled) else turn.outcome
     val text = tr(R.string.desk_report_line, turn.userText.takeWhole(SCHEDULE_NAME_CHARS), "\n\n" + result)
     if (conversations.hasRun(parent, runId)) {
@@ -520,7 +519,10 @@ internal fun reportScheduled(conversations: ConversationStore, threadId: String,
     /** In the report line, at most this many characters are written for what the plan is to do. */
 private const val SCHEDULE_NAME_CHARS = 80
 
-/**Guidance on punctual alarm clock permissions: it will only remind you once when it is not turned on, and then it will always be written on the scheduled task page.*/
+/** The run number used for the report line when there is no run record; no run record can be viewed below either. */
+private const val NO_RECORD_RUN_PREFIX = "no-record:"
+
+/** Guidance for exact-alarm permission: remind the user once when it is off, then keep the explanation on the scheduled tasks page. */
 object ExactAlarmGuide {
     val TITLE: String get() = tr(R.string.trigger_alarm_title)
     val BODY: String get() = tr(R.string.trigger_alarm_body)

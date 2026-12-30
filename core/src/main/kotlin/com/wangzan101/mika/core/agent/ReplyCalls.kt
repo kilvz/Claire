@@ -15,6 +15,10 @@ internal val Part.ToolCall.isAction: Boolean get() = name != PROGRESS_CALL
 internal fun List<Part>.actionCalls(): List<Part.ToolCall> =
     filterIsInstance<Part.ToolCall>().filter { it.isAction }
 
+/** Matched in call order against [ReplyCalls.results] within the current turn; calls sharing an id are taken one by one. */
+internal fun List<Part>.callsById(): Map<String, ArrayDeque<Part.ToolCall>> =
+    filterIsInstance<Part.ToolCall>().groupBy { it.id }.mapValues { ArrayDeque(it.value) }
+
 /** Keep the provider's original call order and IDs. Progress mistakenly written as a call goes through the text block validation. */
 internal class ReplyCalls(parts: List<Part>, accept: (CompletionPlanBlock.Extracted) -> Boolean) {
     private val calls = parts.filterIsInstance<Part.ToolCall>()

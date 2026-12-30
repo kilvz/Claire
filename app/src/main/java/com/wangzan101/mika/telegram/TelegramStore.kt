@@ -144,7 +144,13 @@ class TelegramStore(
             (state.recentSources + IndexedTelegramMessage(entry.peer.threadId, entry.messageId, sourceImages))
                 .takeLast(ChannelLedger.MAX_ACKNOWLEDGED)
         }
-        val next = state.copy(recentSources = sources).with(state.ledger().journal(entry, alsoHandled))
+        // Only a genuinely accepted new message updates the default topic; a duplicate delivery must not switch it back to an old topic.
+        val topics = entry.peer.replyReference?.let { ref ->
+            val key = peerKey(entry.peer)
+            val topic = ref.toLongOrNull()
+            if (topic == null) state.topics - key else state.topics + (key to topic)
+        } ?: state.topics
+        val next = state.copy(recentSources = sources, topics = topics).with(state.ledger().journal(entry, alsoHandled))
         saveState(next)
         state = next
         return true
@@ -157,16 +163,6 @@ class TelegramStore(
 
     /** The topic (forum topic) of this party's most recent message; null if not a forum or nothing received yet. */
     @Synchronized fun lastTopic(peer: ChannelPeer): Long? = state.topics[peerKey(peer)]
-
-    /** Record the topic of the message this party just sent; clear it when not a forum (the group later disabled topics, so replies no longer go to the old topic). */
-    @Synchronized fun rememberTopic(peer: ChannelPeer, topic: Long?) {
-        val key = peerKey(peer)
-        val topics = if (topic == null) state.topics - key else state.topics + (key to topic)
-        if (topics == state.topics) return
-        val next = state.copy(topics = topics)
-        saveState(next)
-        state = next
-    }
 
     @Synchronized fun pending(): List<PendingTelegramMessage> = state.pending
 

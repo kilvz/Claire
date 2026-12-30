@@ -1061,6 +1061,18 @@ class BackupEngineTest {
         assertEquals(listOf("release", "restored"), calls)
     }
 
+    @Test fun importScratchNamesCannotOverwriteRealFiles() {
+        val source = tmp.newFolder("names-source")
+        val names = listOf("note", "note.import-old", "note.import-tmp")
+        names.forEach { source.write(it, "new $it") }
+        val zip = exportBytes(source, tmp.newFolder("names-source-prefs"))
+        val dest = tmp.newFolder("names-target")
+        names.forEach { dest.write(it, "old $it") }
+        engine(dest, tmp.newFolder("names-target-prefs"), importCipher).import(zip.inputStream(), replace = true)
+        assertEquals(names.toSet(), dest.list().orEmpty().toSet())
+        names.forEach { assertEquals("new $it", File(dest, it).readText()) }
+    }
+
     /** Failure halfway through swapping files: newly swapped-in files are removed, old files come back as they were, and files not yet reached are left untouched; after clearing the obstacle, importing succeeds as usual, leaving no staging or backup files. */
     @Test fun replaceFailureRestoresTheFilesAlreadyReplaced() {
         val srcFiles = tmp.newFolder("undo-src-files")
@@ -1076,7 +1088,7 @@ class BackupEngineTest {
         dstFiles.write("local-only.json", "OLD ONLY")
         dstFiles.write("stuck/inner", "x")
         fun leftovers() = dstFiles.walkTopDown()
-            .filter { it.isFile && (it.name.endsWith(".import-tmp") || it.name.endsWith(".import-old")) }.toList()
+            .filter { it.isFile && (it.name.endsWith(".import-tmp") || it.name.endsWith(".import-old") || it.name.endsWith(".tmp")) }.toList()
         try {
             engine(dstFiles, dstPrefs, importCipher).import(ByteArrayInputStream(zip), replace = true)
             fail("a target that cannot be replaced must fail the import")
@@ -1208,6 +1220,29 @@ class BackupEngineTest {
         engineWithSpool(dstFiles, dstPrefs, importCipher).import(ByteArrayInputStream(good), replace = true)
         assertTrue(File(dstFiles, "settings/providers.json").isFile)
         assertEquals(emptyList<String>(), spool.list()!!.toList())
+    }
+
+    @Test fun overlappingExportsAndStartupCleanupLeaveActiveEntriesIntact() {
+        val cache = tmp.newFolder("shared-cache")
+        val prefs = tmp.newFolder("shared-prefs")
+        fun exporting(name: String): BackupEngine {
+            val files = tmp.newFolder(name)
+            files.write("note", name)
+            return BackupEngine(files, prefs, { exportCipher }, spoolRoot = cache)
+        }
+        val first = ByteArrayOutputStream()
+        val second = ByteArrayOutputStream()
+        exporting("first").export {
+            // Staged but not yet written into the ZIP; a second export and startup cleanup can both see the staging directory.
+            exporting("second").export {
+                BackupEngine.cleanStaleSpool(cache)
+                second
+            }
+            first
+        }
+        assertEquals("first", readZip(first.toByteArray()).getValue("files/note").decodeToString())
+        assertEquals("second", readZip(second.toByteArray()).getValue("files/note").decodeToString())
+        assertTrue(cache.list()!!.isEmpty())
     }
 
     private fun readZip(zip: ByteArray): Map<String, ByteArray> {

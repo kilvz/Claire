@@ -2,6 +2,8 @@ package com.wangzan101.mika.wechat
 
 import com.wangzan101.mika.channel.PendingChannelMessage
 import com.wangzan101.mika.core.action.ConfirmChoice
+import com.wangzan101.mika.core.net.loopbackUrl
+import com.wangzan101.mika.core.net.startOnLoopback
 import com.wangzan101.mika.core.run.ChannelGateway
 import com.wangzan101.mika.core.run.ChannelInput
 import com.wangzan101.mika.core.run.ChannelInputSink
@@ -30,7 +32,6 @@ import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
-import java.net.InetAddress
 import java.util.concurrent.TimeUnit
 
 class WechatChannelTest {
@@ -44,9 +45,9 @@ class WechatChannelTest {
 
     @Test fun imageReplyWhoseQuestionChangesDuringImportIsDiscarded() = runBlocking {
         MockWebServer().use { server ->
-            server.start(InetAddress.getByName("127.0.0.1"), 0)
+            server.startOnLoopback()
             val store = WechatStore(tmp.newFolder(), cipher)
-            store.saveAccount(WechatAccount("token", server.url("/").toString(), "bot", "owner"))
+            store.saveAccount(WechatAccount("token", server.loopbackUrl("/").toString(), "bot", "owner"))
             store.setEnabled(true)
             val peer = store.peer("owner")
             val original = Delivery.Ask("first", peer.threadId, "first", Delivery.Ask.Kind.Input, "Which photo?")
@@ -78,10 +79,10 @@ class WechatChannelTest {
 
     @Test fun journaledImageReplyFromBeforeUpgradeDoesNotStartAnotherTaskOnReplay() = runBlocking {
         MockWebServer().use { server ->
-            server.start(InetAddress.getByName("127.0.0.1"), 0)
+            server.startOnLoopback()
             val dir = tmp.newFolder()
             val original = WechatStore(dir, cipher)
-            original.saveAccount(WechatAccount("token", server.url("/").toString(), "bot", "owner"))
+            original.saveAccount(WechatAccount("token", server.loopbackUrl("/").toString(), "bot", "owner"))
             original.setEnabled(true)
             val peer = original.peer("owner")
             assertTrue(original.journal(PendingChannelMessage("image-reply", peer, "附件:/workspace/inbox/wechat-1 (2).jpg(25 B)", "old")))
@@ -110,9 +111,9 @@ class WechatChannelTest {
 
     @Test fun pollingJournalsOnlyOwnerTextAndAcknowledgesAfterTaskRegistration() = runTest {
         MockWebServer().use { server ->
-            server.start(InetAddress.getByName("127.0.0.1"), 0)
+            server.startOnLoopback()
             val store = WechatStore(tmp.newFolder(), cipher)
-            store.saveAccount(WechatAccount("token", server.url("/").toString(), "bot", "owner"))
+            store.saveAccount(WechatAccount("token", server.loopbackUrl("/").toString(), "bot", "owner"))
             store.setEnabled(true)
             val channel = WechatChannel(store, WechatApi(OkHttpClient(), "0.1.35"), log = {})
             val received = mutableListOf<ChannelInput>()
@@ -138,10 +139,10 @@ class WechatChannelTest {
 
     @Test fun pendingFollowUpKeepsAskIdAcrossReopenAndRedeliversUntilAcknowledged() = runTest {
         MockWebServer().use { server ->
-            server.start(InetAddress.getByName("127.0.0.1"), 0)
+            server.startOnLoopback()
             val dir = tmp.newFolder()
             val first = WechatStore(dir, cipher)
-            first.saveAccount(WechatAccount("token", server.url("/").toString(), "bot", "owner"))
+            first.saveAccount(WechatAccount("token", server.loopbackUrl("/").toString(), "bot", "owner"))
             first.setEnabled(true)
             val peer = first.peer("owner")
             assertTrue(first.journal(PendingChannelMessage("reply-1", peer, "答案", replyToAskId = "ask-1")))
@@ -166,9 +167,9 @@ class WechatChannelTest {
 
     @Test fun acceptedLiveFollowUpIsAcknowledgedThroughGenericGateway() = runTest {
         MockWebServer().use { server ->
-            server.start(InetAddress.getByName("127.0.0.1"), 0)
+            server.startOnLoopback()
             val store = WechatStore(tmp.newFolder(), cipher)
-            store.saveAccount(WechatAccount("token", server.url("/").toString(), "bot", "owner"))
+            store.saveAccount(WechatAccount("token", server.loopbackUrl("/").toString(), "bot", "owner"))
             store.setEnabled(true)
             val peer = store.peer("owner")
             val ask = Delivery.Ask("ask-delivery", peer.threadId, "ask-1", Delivery.Ask.Kind.Input, "问题")
@@ -197,9 +198,9 @@ class WechatChannelTest {
     /** When a question is open and an owner message arrives, records which path it took through the generic channel layer; [items] is the message's item_list. */
     private suspend fun routedWhileQuestionIsOpen(items: String): Pair<List<String>, List<PendingWechatMessage>> =
         MockWebServer().use { server ->
-            server.start(InetAddress.getByName("127.0.0.1"), 0)
+            server.startOnLoopback()
             val store = WechatStore(tmp.newFolder(), cipher)
-            store.saveAccount(WechatAccount("token", server.url("/").toString(), "bot", "owner"))
+            store.saveAccount(WechatAccount("token", server.loopbackUrl("/").toString(), "bot", "owner"))
             store.setEnabled(true)
             val peer = store.peer("owner")
             val ask = Delivery.Ask("ask-delivery", peer.threadId, "ask-1", Delivery.Ask.Kind.Input, "问题")
@@ -248,10 +249,10 @@ class WechatChannelTest {
 
     @Test fun acknowledgedMessageIsNotJournaledAgainWhenServerRepeatsItAfterReopen() = runTest {
         MockWebServer().use { server ->
-            server.start(InetAddress.getByName("127.0.0.1"), 0)
+            server.startOnLoopback()
             val dir = tmp.newFolder()
             val first = WechatStore(dir, cipher)
-            first.saveAccount(WechatAccount("token", server.url("/").toString(), "bot", "owner"))
+            first.saveAccount(WechatAccount("token", server.loopbackUrl("/").toString(), "bot", "owner"))
             first.setEnabled(true)
             val channel = WechatChannel(first, WechatApi(OkHttpClient(), "0.1.35"), log = {})
             val received = mutableListOf<ChannelInput>()
@@ -275,9 +276,9 @@ class WechatChannelTest {
 
     @Test fun emptyPollDoesNotStopLaterMessageDelivery() = runTest {
         MockWebServer().use { server ->
-            server.start(InetAddress.getByName("127.0.0.1"), 0)
+            server.startOnLoopback()
             val store = WechatStore(tmp.newFolder(), cipher)
-            store.saveAccount(WechatAccount("token", server.url("/").toString(), "bot", "owner"))
+            store.saveAccount(WechatAccount("token", server.loopbackUrl("/").toString(), "bot", "owner"))
             store.setEnabled(true)
             val channel = WechatChannel(store, WechatApi(OkHttpClient(), "0.1.35"), log = {})
             val received = mutableListOf<ChannelInput>()
@@ -296,9 +297,9 @@ class WechatChannelTest {
 
     @Test fun stoppingAndRestartingPollingDoesNotBlockResultDelivery() = runTest {
         MockWebServer().use { server ->
-            server.start(InetAddress.getByName("127.0.0.1"), 0)
+            server.startOnLoopback()
             val store = WechatStore(tmp.newFolder(), cipher)
-            store.saveAccount(WechatAccount("token", server.url("/").toString(), "bot", "owner"))
+            store.saveAccount(WechatAccount("token", server.loopbackUrl("/").toString(), "bot", "owner"))
             store.setEnabled(true)
             val channel = WechatChannel(store, WechatApi(OkHttpClient(), "0.1.35"), log = {})
             val peer = store.peer("owner")
@@ -318,9 +319,9 @@ class WechatChannelTest {
 
     @Test fun cancellingLongPollCancelsTheHttpCall() = runBlocking {
         MockWebServer().use { server ->
-            server.start(InetAddress.getByName("127.0.0.1"), 0)
+            server.startOnLoopback()
             val store = WechatStore(tmp.newFolder(), cipher)
-            store.saveAccount(WechatAccount("token", server.url("/").toString(), "bot", "owner"))
+            store.saveAccount(WechatAccount("token", server.loopbackUrl("/").toString(), "bot", "owner"))
             store.setEnabled(true)
             val channel = WechatChannel(store, WechatApi(OkHttpClient(), "0.1.35"), log = {})
             channel.start(ChannelInputSink { })
@@ -337,9 +338,9 @@ class WechatChannelTest {
 
     @Test fun responseFromPreviousAccountCannotAdvanceNewAccountState() = runBlocking {
         MockWebServer().use { server ->
-            server.start(InetAddress.getByName("127.0.0.1"), 0)
+            server.startOnLoopback()
             val store = WechatStore(tmp.newFolder(), cipher)
-            store.saveAccount(WechatAccount("old-token", server.url("/").toString(), "bot", "old-owner"))
+            store.saveAccount(WechatAccount("old-token", server.loopbackUrl("/").toString(), "bot", "old-owner"))
             store.setEnabled(true)
             store.saveCursor("old-cursor")
             val oldPeer = store.peer("old-owner")
@@ -349,7 +350,7 @@ class WechatChannelTest {
             server.enqueue(response("""{"get_updates_buf":"stale","msgs":[{"message_id":1,"from_user_id":"old-owner","message_type":1,"item_list":[{"type":1,"text_item":{"text":"旧账号"}}]}]}""").setHeadersDelay(300, TimeUnit.MILLISECONDS))
             val oldPoll = launch(Dispatchers.Default) { channel.pollOnce() }
             assertNotNull(server.takeRequest(1, TimeUnit.SECONDS))
-            store.saveAccount(WechatAccount("new-token", server.url("/").toString(), "bot", "new-owner"))
+            store.saveAccount(WechatAccount("new-token", server.loopbackUrl("/").toString(), "bot", "new-owner"))
             store.setEnabled(true)
             oldPoll.join()
 
@@ -365,9 +366,9 @@ class WechatChannelTest {
 
     @Test fun acceptanceNoticeIsSentAsARealMessage() = runTest {
         MockWebServer().use { server ->
-            server.start(InetAddress.getByName("127.0.0.1"), 0)
+            server.startOnLoopback()
             val store = WechatStore(tmp.newFolder(), cipher)
-            store.saveAccount(WechatAccount("token", server.url("/").toString(), "bot", "owner"))
+            store.saveAccount(WechatAccount("token", server.loopbackUrl("/").toString(), "bot", "owner"))
             store.setEnabled(true)
             val channel = WechatChannel(store, WechatApi(OkHttpClient(), "0.1.35"), log = {})
             val peer = store.peer("owner")
@@ -383,9 +384,9 @@ class WechatChannelTest {
 
     @Test fun sendDistinguishesRejectionFromUncertainNetworkResult() = runTest {
         MockWebServer().use { server ->
-            server.start(InetAddress.getByName("127.0.0.1"), 0)
+            server.startOnLoopback()
             val store = WechatStore(tmp.newFolder(), cipher)
-            store.saveAccount(WechatAccount("token", server.url("/").toString(), "bot", "owner"))
+            store.saveAccount(WechatAccount("token", server.loopbackUrl("/").toString(), "bot", "owner"))
             store.setEnabled(true)
             val channel = WechatChannel(store, WechatApi(OkHttpClient(), "0.1.35"), log = {})
             val peer = store.peer("owner")

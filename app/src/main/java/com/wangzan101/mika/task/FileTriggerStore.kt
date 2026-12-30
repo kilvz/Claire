@@ -6,6 +6,7 @@ import com.wangzan101.mika.core.trigger.MemoryTriggerStore
 import com.wangzan101.mika.core.trigger.normalizedCallNumber
 import com.wangzan101.mika.core.trigger.TriggerDefinition
 import com.wangzan101.mika.core.trigger.TriggerEdit
+import com.wangzan101.mika.core.trigger.rescheduleEdit
 import com.wangzan101.mika.core.trigger.TriggerSnapshot
 import com.wangzan101.mika.core.trigger.TriggerSource
 import com.wangzan101.mika.core.trigger.TriggerStore
@@ -43,6 +44,7 @@ private data class ConditionPlanState(
     /** Whether the local clock time and custom execution window time zones follow the device; old files lack these two keys, read as null, and are settled on the first time zone change. */
     val followsDevice: Boolean? = null,
     val executionWindowFollowsDevice: Boolean? = null,
+    val calendarNotBeforeMs: Long? = null,
 )
 
 @Serializable
@@ -69,7 +71,7 @@ private fun ByteArray.sha256(): String =
 private fun TriggerDefinition.conditionState() = ConditionPlanState(
     notifyWhen, cooldownMs, lastValue, baselineValue, baselineAtMs, lastFiredAtMs, calendarTimes, source,
     executionWindowZone, executionWindows, preauthorizedCallNumber, miniappId, miniappFeed, channelPeer,
-    followsDevice, executionWindowFollowsDevice,
+    followsDevice, executionWindowFollowsDevice, calendarNotBeforeMs,
 )
 
 private fun TriggerSnapshot.conditionStates(): Map<String, ConditionPlanState> =
@@ -93,6 +95,7 @@ private fun TriggerDefinition.legacy() = copy(
     channelPeer = null,
     followsDevice = null,
     executionWindowFollowsDevice = null,
+    calendarNotBeforeMs = null,
 )
 
 private fun TriggerDefinition.withConditionState(state: ConditionPlanState?): TriggerDefinition {
@@ -117,6 +120,7 @@ private fun TriggerDefinition.withConditionState(state: ConditionPlanState?): Tr
         channelPeer = state.channelPeer,
         followsDevice = state.followsDevice,
         executionWindowFollowsDevice = state.executionWindowFollowsDevice,
+        calendarNotBeforeMs = state.calendarNotBeforeMs?.takeIf { calendarTime != null && it in 0..nextAtMs },
     )
     if (conditionGoal == null) return plan
     return plan.copy(
@@ -145,6 +149,11 @@ class FileTriggerStore(
     @Synchronized override fun upsert(trigger: TriggerDefinition) { memory.upsert(trigger); save() }
     @Synchronized fun edit(id: String, edit: TriggerEdit): TriggerDefinition? =
         memory.edit(id, edit)?.also { save() }
+    @Synchronized fun reschedule(id: String, nextAtMs: Long) {
+        val trigger = memory.get(id) ?: return
+        // Like form editing, invalidate old window checks still in progress without affecting actions already dispatched.
+        edit(id, trigger.rescheduleEdit(nextAtMs))
+    }
     @Synchronized override fun remove(id: String) { memory.remove(id); save() }
     @Synchronized override fun get(id: String) = memory.get(id)
     @Synchronized override fun all() = memory.all()

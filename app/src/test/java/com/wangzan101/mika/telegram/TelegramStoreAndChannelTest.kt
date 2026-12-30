@@ -659,7 +659,7 @@ class TelegramStoreAndChannelTest {
         val bodies = List(3) { server.takeRequest().body.readUtf8() }
         assertTrue(bodies.toString(), bodies.all { it.contains("\"message_thread_id\":77") })
 
-        // The result arrives only after the round ends, when only the topic recorded in the ledger remains: it survives a restart
+        // Deliveries without an explicit reply position can still recover the most recent topic from the ledger
         assertEquals(77L, TelegramStore(tmp.root.resolve("tg"), passThroughCipher).lastTopic(peer))
 
         // Reply threads in a regular supergroup (no topics): they also carry a message thread id, but it is not a topic, so replies don't include it
@@ -673,6 +673,25 @@ class TelegramStoreAndChannelTest {
         val body = server.takeRequest().body.readUtf8()
         assertTrue(body, body.contains("\"chat_id\":-200"))
         assertFalse(body, body.contains("message_thread_id"))
+
+        // The same person speaks again in the same group in a regular thread and another topic; redelivery of the earlier task still replies to its original place.
+        server.enqueue(MockResponse().setBody(updatesBody(
+            update(62, -100, "", "@mika_test_bot general"),
+            update(63, -100, ",\"message_thread_id\":88,\"is_topic_message\":true", "@mika_test_bot next"),
+        )))
+        channel.pollOnce()
+        server.takeRequest()
+        val pending = TelegramStore(tmp.root.resolve("tg"), passThroughCipher).pending()
+        val original = pending.single { it.messageId == "tg--100-60" }.peer
+        val general = pending.single { it.messageId == "tg--100-62" }.peer
+        suspend fun reply(target: ChannelPeer, id: Int): String {
+            server.enqueue(sent(id))
+            assertEquals(SendOutcome.Delivered, channel.send(target, Delivery.Result("r$id", target.threadId, "answer")))
+            return server.takeRequest().body.readUtf8()
+        }
+        assertTrue(reply(original, 81).contains("\"message_thread_id\":77"))
+        assertFalse(reply(general, 82).contains("message_thread_id"))
+        assertTrue(reply(original.withoutReplyReference(), 83).contains("\"message_thread_id\":88"))
         reg.close()
     }
 }

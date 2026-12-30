@@ -55,6 +55,23 @@ class TriggerRuntimeTest {
         assertTrue((task.status as ExchangeStatus.Done).unverifiedLine != null)
     }
 
+    /** A scheduled run that finishes before a run record opens (no main model configured, or the run record fails to start) has no id: the owning chat must still get its report line. */
+    @Test fun aScheduledRunWithoutARunRecordStillLeavesItsReportLine() = runBlocking {
+        val conversations = ConversationStore(tmp.newFolder())
+        val chat = conversations.newConversation()
+        conversations.append(chat, Turn("每天早上看新闻", "好的", "desk", runId = "desk:1"))
+        val child = conversations.newConversation()
+        conversations.setDeskParent(child, chat)
+
+        val failed = Turn("看新闻", "没配置主模型", "failed", runId = null)
+        conversations.append(child, failed)
+        reportScheduled(conversations, child, failed, runKey = "run-1")
+
+        assertEquals(listOf(chat), conversations.listPage(0, 10).map { it.id })
+        assertEquals(listOf("看新闻：\n\n没配置主模型"), conversations.turns(chat).drop(1).map { it.outcome })
+        assertEquals("desk:no-record:run-1", conversations.turns(chat).last().runId)
+    }
+
     /** A schedule created in a chat hangs under a hidden sub-conversation: its result is also written into the visible chat and is searchable; a single run has only one row, updated when the receipt arrives (#1634). */
     @Test fun scheduledResultsAlsoShowInTheChatThatOwnsTheHiddenConversation() = runBlocking {
         val conversations = ConversationStore(tmp.newFolder())

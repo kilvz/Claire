@@ -31,7 +31,7 @@ Claire works on a hidden background screen, so you can keep using your phone whi
 - **English by default.** Claire starts in English, and the agent's own instructions are written in English. The app UI comes in English plus 14 translations (Arabic, Persian, Simplified and Traditional Chinese, Japanese, Korean, Spanish, Portuguese, Russian, Indonesian, Turkish, Vietnamese, Uyghur in Arabic and Latin script) and follows your system language; switch it in Settings › Language.
 - **OrcaRouter built in.** One API key reaches over 200 models through an OpenAI-compatible endpoint, including a free model (orcarouter/free) and one that picks the model for you (orcarouter/auto). Get a key at [orcarouter.ai/console/token](https://www.orcarouter.ai/console/token) and add it under Settings › Model.
 - **Every popular provider.** Alongside OrcaRouter, Claire has presets for Vercel AI Gateway, Token Harbor, OpenCode Go and OpenCode Zen, Groq, Cerebras, Together AI, Fireworks AI, DeepInfra, Nebius Token Factory, SambaNova, Cohere, Hyperbolic, Chutes, Requesty, NVIDIA NIM, OpenRouter, Z.ai, Moonshot AI, MiniMax International, Baseten and the major model vendors (OpenAI, Anthropic, Gemini, xAI, Mistral, DeepSeek, Qwen, Kimi, Zhipu, SiliconFlow, Volcengine Ark, StepFun, Tencent Hunyuan, Baidu Qianfan, Cloudflare Workers AI, Ollama, LM Studio and any OpenAI-compatible, Anthropic, Gemini or OpenAI Responses endpoint).
-- **Its own versioning.** Claire 4.1.0 tracks upstream Mika through commit `98de0e8ca` (28 December 2026). See [VERSION.md](VERSION.md) for how versions are numbered.
+- **Its own versioning.** Claire 4.1.1 tracks upstream Mika through commit `530dbc8b2` (29 December 2026). See [VERSION.md](VERSION.md) for how versions are numbered.
 - **Same engine, current features.** Everything upstream Mika does — operating apps on a background screen, browsing the web, the Linux sandbox, schedules, skills and memory — is here, including the latest voice, calling, live control, video and settings work.
 
 ## Get things done with one sentence
@@ -64,14 +64,13 @@ Claire works on a hidden background screen, so you can keep using your phone whi
 
 <sub>Several demos use apps popular in China: WeChat is the main messaging app there, and Xiaohongshu (RED) is a lifestyle and social platform. Claire isn't tied to them; it works with any app or website on your phone.</sub>
 
-## New in 4.1.0
+## New in 4.1.1
 
-- **More abilities for every provider.** OpenRouter now supports images, video, speech recognition and text-to-speech; OrcaRouter adds images, video and voice; Requesty, Together AI, DeepInfra, SambaNova and Mistral add images and voice; Vercel AI Gateway and Token Harbor add images; xAI adds video; Anthropic keeps chat while Perplexity joins chat and search.
-- **Chinese providers rounded out.** Zhipu gains web search; Tencent Hunyuan adds Hunyuan Image and Hunyuan Video; Baidu Qianfan adds image generation; MiniMax International shares the image, video and voice abilities of MiniMax; Xiaomi MiMo and iFlytek Spark gain chat presets; StepFun adds speech recognition and synthesis.
-- **More search services.** Tavily, Brave Search, Serper and Perplexity Search can now be selected as web search providers alongside Zhipu Web Search, Google, You.com, Jina, Exa, DeepSeek, SearXNG and Ollama.
-- **Smarter model facts.** The bundled model-facts catalog was refreshed and now covers every preset that has a models.dev entry, including Perplexity and Xiaomi MiMo.
-- **Smaller arm64 download.** Releases now publish an arm64-only APK next to the universal package, and the in-app updater picks it automatically on arm64 phones.
-- **Everything from 4.0.0 stays.** Sandbox reliability fixes, screen reading after screen off, scheduled task results in their chat, Telegram topic replies, gateway compatibility retries, privacy filter improvements, backup cleanup and the full provider model catalog are all here.
+- **Scheduled tasks and timelines.** Editing an execution window reschedules calendar tasks already due, DST-skipped slots stay inside the window, pending condition checks are invalidated on edits, timezone changes keep the first-run floor, and runs that finish without a run record still post their report line. Parallel timelines keep failed tools and correct step results.
+- **Phone collection and typing.** `phone_collect` keeps the completeness note at the item limit, deduplicates sticky bars at the top and bottom, and reuses a whole screen already carried by a scroll result; `phone_run` picks the previously successful input when several inputs share a name.
+- **Chat, channels and backup.** Draft project ownership is restored after process recreation, re-asking with attachments keeps generated media, Telegram keeps the original topic for delayed or redelivered replies, Slack and Discord preserve retry cursors and merge offline/live DMs, Discord recognizes `sticker_items`, Feishu keeps pending notices, backup scratch and rollback files cannot overwrite real files, and cleanup leaves active staging folders alone.
+- **Voice, sandbox and tools.** Read-aloud settings guide repair when a migrated catalog is unreadable, old ElevenLabs preset voices are cleared and an unset voice falls back to the account's first voice, sandbox startup probing respects the network setting, desktop web drags follow the initiating finger, tool timestamps use locale-independent digits, and the CLI preserves structured errors on interrupted response bodies.
+- **Everything from 4.1.0 stays.** Expanded provider abilities across OpenRouter, OrcaRouter, Requesty, Together AI, DeepInfra, Vercel AI Gateway, Token Harbor, xAI, SambaNova, Mistral, StepFun and the Chinese providers, plus Tavily, Brave, Serper, Perplexity and Zhipu web search and the refreshed model-facts catalog.
 
 ## What it can do
 

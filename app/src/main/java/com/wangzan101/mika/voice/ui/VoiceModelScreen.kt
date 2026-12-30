@@ -41,6 +41,7 @@ import com.wangzan101.mika.ui.components.RowChevron
 import com.wangzan101.mika.ui.components.RowValue
 import com.wangzan101.mika.voice.VoicePlayback
 import com.wangzan101.mika.voice.VoicePlayer
+import com.wangzan101.mika.voice.model.VoiceCatalogSnapshot
 import com.wangzan101.mika.voice.model.VoiceModelEnvironment
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
@@ -58,11 +59,21 @@ fun VoiceModelScreen(store: ProviderStore, onBack: () -> Unit, onAsk: (VendorDir
     val context = LocalContext.current
     val settings = VoiceSettings.get(context)
     val voiceModels = remember { VoiceModelEnvironment.get(context) }
-    if (voiceModels.tts.migrated) {
-        ReadAloudPage(voiceModels, settings, store, onBack, onAsk)
-    } else {
-        VoiceModelContent(store, settings, onBack = onBack)
+    val catalog by voiceModels.catalog.state.collectAsState()
+    when (readAloudDestination(catalog)) {
+        ReadAloudDestination.Legacy -> VoiceModelContent(store, settings, onBack = onBack)
+        ReadAloudDestination.Repair -> VoiceCatalogScreen(voiceModels, onBack)
+        ReadAloudDestination.Models -> ReadAloudPage(voiceModels, settings, store, onBack, onAsk)
     }
+}
+
+internal enum class ReadAloudDestination { Legacy, Repair, Models }
+
+internal fun readAloudDestination(catalog: VoiceCatalogSnapshot) = when {
+    !catalog.legacyMigrationComplete -> ReadAloudDestination.Legacy
+    // The projection of old settings can serve runtime read-aloud, but selections must not be written before catalog repair.
+    catalog.error != null -> ReadAloudDestination.Repair
+    else -> ReadAloudDestination.Models
 }
 
 @Composable

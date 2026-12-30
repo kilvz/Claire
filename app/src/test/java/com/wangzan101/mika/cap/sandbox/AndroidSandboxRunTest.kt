@@ -95,7 +95,7 @@ class AndroidSandboxRunTest {
     }
 
     /** Runs a command with a script posing as the launcher; in [launcher], `$last` is the last argument on the command line. */
-    private fun runWith(launcher: String) = runBlocking {
+    private fun runWith(launcher: String, network: Boolean = false) = runBlocking {
         val root = Files.createTempDirectory(tmp.toPath(), "launch").toFile()
         val dirs = SandboxDirs(File(root, "files/sandbox"), File(root, "cache"), File(root, "lib"), JVM_GATE, SandboxTree())
         dirs.lib("libmikarun.so").apply {
@@ -103,7 +103,23 @@ class AndroidSandboxRunTest {
             writeText("#!/bin/sh\nfor last; do :; done\n$launcher\n")
             setExecutable(true)
         }
-        AndroidSandbox(dirs, { SandboxStatus.Ready(false) }, { emptyList() }).run("c1", listOf("/bin/sh", "-lc", "job"), null, 5_000) {}
+        AndroidSandbox(dirs, { SandboxStatus.Ready(network) }, { emptyList() }).run("c1", listOf("/bin/sh", "-lc", "job"), null, 5_000) {}
+    }
+
+    @Test fun bothAccelerationProbesUseTheCommandsNetworkSetting() {
+        val launcher = """
+            while [ "$#" -gt 0 ] && [ "$1" != --net ]; do shift; done
+            echo "$2" >> "$0.net"
+            if [ "${'$'}last" = job ]; then cat "$0.net"; exit 0; fi
+            [ -z "${'$'}PROOT_NO_SECCOMP" ] && exit 1
+            exec /bin/sh -c "${'$'}last"
+        """.trimIndent()
+        for (network in listOf(false, true)) {
+            val result = runWith(launcher, network)
+            // Acceleration probe, probe with acceleration off, and the actual command: all three launches should use the same network setting.
+            val flag = if (network) "on" else "off"
+            assertEquals(listOf(flag, flag, flag), result.output.trim().lines())
+        }
     }
 
     /** The command never actually started: regardless of which exit code the launcher uses or whether it prints anything (#1429 no output, #1602 error exit 1, #1612 only warnings exit 255), report a launch failure with the original message. */

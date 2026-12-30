@@ -136,7 +136,7 @@ class SlackChannel(
      *   then additionally query `conversations.replies` for that thread (at most [MAX_CATCHUP_THREADS] threads per reconnect);
      * - Top-level DMs and thread replies are merged, deduplicated by ts and handed to [stageIncoming] oldest to newest, keeping the order consistent with live events.
      */
-    internal suspend fun catchUp(account: SlackAccount, state: SlackCatchUpState = store.catchUpState(account)) {
+    internal suspend fun catchUp(account: SlackAccount, state: SlackCatchUpState = store.beginCatchUp(account)) {
         val after = state.dmCursor
         val activeAskId = activeAsk(account.dmChannelId)
             ?.takeIf { it.kind == Delivery.Ask.Kind.Input || it.kind == Delivery.Ask.Kind.Confirm }
@@ -198,6 +198,7 @@ class SlackChannel(
         for (message in collected.values.sortedBy { it.ts.toBigDecimalOrNull() }) {
             stageIncoming(message, account)
         }
+        store.completeCatchUp(account, after)
     }
 
     private fun threadOldest(threadTs: String, state: SlackCatchUpState): String {
@@ -249,10 +250,26 @@ class SlackChannel(
                 else store.acknowledge(pending.messageId)
             }
         }
-        for (incoming in store.incoming()) {
+        val queued = store.incoming()
+        val ordered = if (replayPending) orderDirectMessages(queued, account.dmChannelId) else queued
+        for (incoming in ordered) {
             if (!current(account, input)) return@withLock
             finishIncoming(incoming, account, input)
         }
+    }
+
+    /** Live DMs are also queued during catch-up. After merging, deliver in send time order; channel events and events without a valid time stay in place. */
+    private fun orderDirectMessages(queued: List<SlackIncoming>, dm: String): List<SlackIncoming> {
+        val timed = queued.mapIndexedNotNull { index, entry ->
+            if (entry.message.channelId != dm) null
+            else entry.message.ts.toBigDecimalOrNull()?.let { index to it }
+        }
+        if (timed.size < 2) return queued
+        val ordered = queued.toMutableList()
+        timed.sortedBy { it.second }.forEachIndexed { i, (source, _) ->
+            ordered[timed[i].first] = queued[source]
+        }
+        return ordered
     }
 
     private suspend fun finishIncoming(incoming: SlackIncoming, account: SlackAccount, input: ChannelInputSink) {

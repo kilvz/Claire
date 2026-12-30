@@ -15,7 +15,7 @@ data class ChannelPeer(
     val threadId: String,
     val group: String? = null,
     /**
-     * The reply location fixed when a group message triggers a task: Slack message ts or Discord original message id. It belongs only to this reply, not to 「who the other party is」:
+     * The reply location fixed when a message triggers a task: Slack thread ts, Discord original message id, or Telegram topic. It belongs only to this reply, not to "who the other party is":
      * Places stored long-term and reused later (scheduled plans etc.) store [withoutReplyReference], otherwise every later reply lands under that original message again.
      */
     val replyReference: String? = null,

@@ -60,6 +60,8 @@ internal class FingerMouse(private val tab: WebTab, context: Context) {
     private var probe: Probe? = null
     private var session: CdpSession? = null
     private var steps: Channel<Step>? = null
+    private var dragPointerId = 0
+    private var lastMove = Step(MOVED, 0.0, 0.0)
     /** Factor converting view pixels to CSS pixels. */
     private var css = 1.0
 
@@ -78,7 +80,7 @@ internal class FingerMouse(private val tab: WebTab, context: Context) {
     }
 
     private fun begin(view: WebView, ev: MotionEvent) {
-        release(ev)
+        release()
         mode = Mode.Touch
         probe = null
         val g = ++gesture
@@ -107,6 +109,7 @@ internal class FingerMouse(private val tab: WebTab, context: Context) {
         pass(cancel)
         cancel.recycle()
         mode = Mode.Mouse
+        dragPointerId = ev.getPointerId(0)
         css = p.cssWidth / view.width
         steps = Channel<Step>(Channel.UNLIMITED).also { ch ->
             val s = session ?: return@also
@@ -116,20 +119,27 @@ internal class FingerMouse(private val tab: WebTab, context: Context) {
     }
 
     private fun drag(ev: MotionEvent) {
-        when (ev.actionMasked) {
-            MotionEvent.ACTION_MOVE -> steps?.trySend(Step(MOVED, ev.x * css, ev.y * css))
-            MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
-                steps?.trySend(Step(MOVED, ev.x * css, ev.y * css))
-                release(ev)
-                mode = Mode.Touch
-            }
+        val ch = steps ?: return
+        // With multiple pointers the index changes. Follow only the pointer that started the drag, and keep consuming remaining touches until the next DOWN after it lifts.
+        val index = ev.findPointerIndex(dragPointerId)
+        if (index < 0) {
+            release()
+            return
         }
+        when (ev.actionMasked) {
+            MotionEvent.ACTION_MOVE, MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> Unit
+            MotionEvent.ACTION_POINTER_UP -> if (ev.actionIndex != index) return
+            else -> return
+        }
+        lastMove = Step(MOVED, ev.getX(index) * css, ev.getY(index) * css)
+        ch.trySend(lastMove)
+        if (ev.actionMasked != MotionEvent.ACTION_MOVE) release()
     }
 
-    private fun release(ev: MotionEvent) {
+    private fun release() {
         val ch = steps ?: return
         steps = null
-        ch.trySend(Step(RELEASED, ev.x * css, ev.y * css))
+        ch.trySend(Step(RELEASED, lastMove.x, lastMove.y))
         ch.close()
     }
 

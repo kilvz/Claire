@@ -50,7 +50,9 @@ dependencies {
     // TLS 1.3 and exported keys in tests: use the same TLS implementation the Android platform is based on, test classpath only
     testImplementation(libs.conscrypt.openjdk.uber)
     testFixturesImplementation(libs.junit)
-    //The library of the small application uses sqlite-jdbc on the JVM instead of Android's SQLite; JdbcSqlDb is in testFixtures, and can also be used for app testing.
+    // MockWebServer (MockLoopback) is used by core and app tests; its types appear in extension signatures, so use api.
+    testFixturesApi(libs.okhttp.mockwebserver)
+    // The small application's library uses sqlite-jdbc on the JVM instead of Android's SQLite; JdbcSqlDb is in testFixtures, and can also be used for app testing.
     testImplementation(libs.sqlite.jdbc)
     testFixturesImplementation(libs.sqlite.jdbc)
     //MiniAppSamples takes the list and interface from the built-in skill example JSON; it uses the same library as core

@@ -166,7 +166,7 @@ class RunTimelineViewModel(
             val rows = LinkedHashMap<Int, TimelineStep>()
             val modelTimes = mutableMapOf<Int, Long>()
             val retryTimes = mutableMapOf<Int, Long>()
-            val toolTimes = mutableMapOf<Int, MutableList<RunEvent.ToolResult>>()
+            val toolResults = mutableMapOf<Int, MutableList<RunEvent.ToolResult>>()
             var current: Int? = null
             fun at(step: Int) = rows.getOrPut(step) { TimelineStep(step, "", null, null, null, emptyList(), null) }.also { current = step }
             fun tag(t: Tag) { current?.let { s -> rows[s] = rows.getValue(s).let { it.copy(tags = it.tags + t) } } }
@@ -188,10 +188,9 @@ class RunTimelineViewModel(
                     }
                 }
                 is RunEvent.ToolResult -> {
-                    toolTimes.getOrPut(e.step) { mutableListOf() } += e
+                    toolResults.getOrPut(e.step) { mutableListOf() } += e
                     val row = at(e.step)
                     rows[e.step] = row.copy(
-                        result = resultLabel(e.resultJson, e.changed),
                         tags = row.tags + guardTags(e.resultJson),
                         screenshotId = row.screenshotId ?: e.screenshotId,
                         output = e.resultJson.let(::outputOf) ?: row.output,
@@ -231,14 +230,14 @@ class RunTimelineViewModel(
                 else -> Unit
             }
             return rows.values.map { row ->
-                val results = toolTimes[row.step].orEmpty()
-                // do_steps and composite tools record sub-actions too; the outer durationMs already includes them.
-                val outer = results.filter { it.source == "model" && it.durationMs > 0 }
-                val measured = (outer.ifEmpty { results.filter { it.durationMs > 0 } }).sumOf { it.durationMs }
-                row.copy(
-                    said = row.said,
-                    timing = StepTiming(modelTimes[row.step], measured.takeIf { it > 0 }, retryTimes[row.step] ?: 0),
-                )
+                val results = toolResults[row.step].orEmpty()
+                val outer = results.filter { it.source == "model" }
+                // Outer duration already includes sub-actions of batches and scripts. When several model calls in one step read in parallel, estimate by the longest one.
+                val measured = outer.maxOfOrNull { it.durationMs }?.takeIf { it > 0 }
+                    ?: results.sumOf { it.durationMs.coerceAtLeast(0) }.takeIf { it > 0 }
+                val timed = row.copy(timing = StepTiming(modelTimes[row.step], measured, retryTimes[row.step] ?: 0))
+                if (outer.size > 1) timed.parallelResult(outer, toolLabel)
+                else timed.copy(result = results.lastOrNull()?.let { resultLabel(it).text })
             }
         }
 
@@ -324,16 +323,41 @@ class RunTimelineViewModel(
             return reason?.let { tr(R.string.result_error_detail, it) }
         }
 
-        private fun resultLabel(json: String, changed: Boolean?): String = when {
-            // A seizure by the rules whose result states it does not count as a failure (when writing memory) is not an error: only the seizure and the reason are stated, without "error", so this step is not marked failed either.
-            // The same error code from other tools (saving a skill, editing a profile) still counts as a failure and still says error
-            NOT_OK.containsMatchIn(json) -> ERROR.find(json)?.groupValues?.get(1).let { code ->
-                ChatCopy.declinedLabel(code)?.takeIf { NOT_COUNTED.containsMatchIn(json) }
-                    ?: ERROR_LABELS[code]?.let { tr(R.string.result_error_detail, it) } ?: tr(R.string.result_error)
+        private data class ResultLabel(val text: String, val failed: Boolean = false)
+
+        private fun TimelineStep.parallelResult(results: List<RunEvent.ToolResult>, toolLabel: (String) -> String): TimelineStep {
+            // parallelReads records results in call order; ModelReply carries only the first call's arguments.
+            val labels = results.map(::resultLabel)
+            val failed = labels.indexOfFirst { it.failed }
+            val tool = if (failed >= 0) toolLabel(results[failed].tool)
+                else results.map { toolLabel(it.tool) }.distinct().joinToString(" · ")
+            return copy(
+                tool = tool,
+                detail = detail.takeIf { failed == 0 },
+                targetName = targetName.takeIf { failed == 0 },
+                result = labels[failed.coerceAtLeast(0)].text,
+            )
+        }
+
+        private fun resultLabel(result: RunEvent.ToolResult): ResultLabel {
+            val json = result.resultJson
+            // Full records check only the top level, so an ok:false inside read data is not treated as a tool failure. Truncated records keep the previous matching.
+            if (NOT_OK.containsMatchIn(json)) {
+                val obj = parse(json)
+                if (obj == null || obj["ok"] == JsonPrimitive(false)) {
+                    val code = if (obj == null) ERROR.find(json)?.groupValues?.get(1)
+                        else (obj["error"] as? JsonPrimitive)?.contentOrNull
+                    val declined = if (obj == null) NOT_COUNTED.containsMatchIn(json) else obj["counts_as_failure"] == JsonPrimitive(false)
+                    if (declined) ChatCopy.declinedLabel(code)?.let { return ResultLabel(it) }
+                    val text = ERROR_LABELS[code]?.let { tr(R.string.result_error_detail, it) } ?: tr(R.string.result_error)
+                    return ResultLabel(text, failed = true)
+                }
             }
-            changed == true -> tr(R.string.result_effective)
-            changed == false -> tr(R.string.result_unchanged)
-            else -> tr(R.string.result_completed)
+            return ResultLabel(when (result.changed) {
+                true -> tr(R.string.result_effective)
+                false -> tr(R.string.result_unchanged)
+                null -> tr(R.string.result_completed)
+            })
         }
 
         private fun guardTags(json: String): List<Tag> = guardObjects(json).mapNotNull { o ->

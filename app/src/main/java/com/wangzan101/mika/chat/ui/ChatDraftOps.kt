@@ -8,6 +8,8 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import com.wangzan101.mika.chat.ui.ChatReduce.state
 
+private const val DRAFTS_WITH_PROJECT = "drafts:v2"
+
 /** Composer drafts and drafts shared in from the system. */
 internal class ChatDraftOps(private val vm: ChatViewModel, private val session: ChatSession) {
     private val _ui = session._ui
@@ -41,23 +43,36 @@ internal class ChatDraftOps(private val vm: ChatViewModel, private val session: 
         _ui.update { it.copy(input = text, sharedDraft = updatedShared) }
     }
 
-    /** Restores text through Android saved state, like the original composer; attachment grants still live only in the current process. */
+    /** Before the first send the project lives only in the draft, saved together with the text. Attachment grants still stay only in the current process. */
     internal fun saveDraftTexts(): List<String> {
         val ui = _ui.value
-        val texts = drafts.value.mapValues { it.value.input } + listOfNotNull(ui.conversationId?.let { it to ui.input }).toMap()
-        return listOf(ui.conversationId.orEmpty()) + texts.flatMap { (id, text) -> listOf(id, text) }
+        val all = drafts.value + listOfNotNull(ui.conversationId?.let { it to ui.draft() }).toMap()
+        return listOf(DRAFTS_WITH_PROJECT, ui.conversationId.orEmpty()) +
+            all.flatMap { (id, draft) -> listOf(id, draft.input, draft.projectId.orEmpty()) }
     }
 
     internal fun restoreDraftTexts(saved: List<String>) {
         // On Activity recreation the in-process state is fresher, so an old snapshot is not written back over it.
         if (draftStateChanged || saved.isEmpty()) return
+        // Old snapshots contain only the current id and several "id, text" groups.
+        val withProject = saved.first() == DRAFTS_WITH_PROJECT
+        val currentIndex = if (withProject) 1 else 0
+        val current = saved.getOrNull(currentIndex) ?: return
+        val width = if (withProject) 3 else 2
         draftStateChanged = true
-        saved.drop(1).chunked(2).filter { it.size == 2 }.forEach { (id, text) ->
-            session.updateDraft(id) { it.copy(input = text) }
+        var currentProject: String? = null
+        saved.drop(currentIndex + 1).chunked(width).filter { it.size == width }.forEach { entry ->
+            val (id, text) = entry
+            val stored = store.projectId(id)
+            val draftProject = entry.getOrNull(2)?.takeIf { it.isNotEmpty() && stored == null && !store.exists(id) }
+            val project = (stored ?: draftProject)?.takeIf { vm.projectStore == null || vm.projectStore.get(it) != null }
+            if (draftProject != null) vm.workspaceResolver?.setDraftProject(id, project)
+            if (id == current) currentProject = project
+            session.updateDraft(id) { it.copy(input = text, projectId = project) }
         }
-        val id = saved.first().takeIf { it.isNotEmpty() } ?: return
+        val id = current.takeIf { it.isNotEmpty() } ?: return
         if (_ui.value.conversationId == null) {
-            _ui.value = session.restoreDraft(_ui.value.copy(conversationId = id, exchanges = session.saved(id)))
+            _ui.value = session.restoreDraft(_ui.value.copy(conversationId = id, exchanges = session.saved(id), projectId = currentProject))
             session.markCurrent(CurrentChat.Open(id))
         }
     }

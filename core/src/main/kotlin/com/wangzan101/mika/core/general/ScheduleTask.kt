@@ -192,8 +192,9 @@ internal object ScheduleTask : AgentTool {
         if (days.any { it == 0 } || (clocks == null && days.isNotEmpty())) return ToolExecution(okObj {
             put("scheduled", false); put("reason", "invalid_weekdays")
         })
+        val firstMs = runCatching { first?.let { Instant.parse(it).toEpochMilli() } }
+            .getOrElse { return ToolExecution(okObj { put("scheduled", false); put("reason", "invalid_time") }) }
         val at = runCatching {
-            val firstMs = first?.let { Instant.parse(it).toEpochMilli() }
             if (clocks == null) firstMs ?: error("missing time")
             else {
                 ZoneId.of(zone)
@@ -228,6 +229,7 @@ internal object ScheduleTask : AgentTool {
             calendarTime = clocks?.first(), calendarZone = if (clocks != null) zone else null, calendarDays = days,
             notifyWhen = notifyWhen, cooldownMs = cooldown, enabled = a.bool("enabled", true),
             calendarTimes = clocks?.takeIf { it.size > 1 }.orEmpty(),
+            calendarNotBeforeMs = firstMs?.takeIf { clocks != null && it > 0 },
             executionWindowZone = execution.zone, executionWindows = execution.windows)
             .let { it.withSpec(it.spec.withZoneFollowing(null)) }
         val create = ctx.config.scheduleTrigger ?: return ToolExecution(okObj {
@@ -357,20 +359,20 @@ internal object ScheduleTask : AgentTool {
             executionWindow = execution.mode, windowStart = execution.start, windowEnd = execution.end,
             executionZone = execution.zone ?: original.toPlanDraft().executionZone,
         )
-        val floor = if (clocks.isNotEmpty() && a.str("at") != null) {
-            val first = runCatching { Instant.parse(at).toEpochMilli() }.getOrElse { throw ArgError("at", "must be ISO 8601 with timezone") }
-            maxOf(now, first - 1)
-        } else now
-        // The pre-authorized number was approved by the user for this task and this timing: changing the goal or condition voids it, and the user must re-enable it in the editor
+        val first = if (clocks.isNotEmpty() && a.str("at") != null) {
+            runCatching { Instant.parse(at).toEpochMilli() }.getOrElse { throw ArgError("at", "must be ISO 8601 with timezone") }
+        } else null
+        val floor = maxOf(now, (first ?: 0L) - 1)
+        // The pre-authorized call approval was granted by the user for this task and this timing: changing the goal or condition voids it, and the user must re-enable it in the editor
         val keepsCallAuthorization = goal == original.goal && reminder == null && draft.condition.trim().ifEmpty { null } == original.conditionGoal
-        // Model edits decide whether to recompute based on whether schedule fields were submitted; an explicit at can move the first slot earlier.
-        val edit = planEdit(draft, original, floor, preserveFutureCalendarStart = false)
+        // Recompute from floor when schedule fields are explicitly submitted; otherwise the editor decides whether an execution-window change needs to reschedule tasks already due.
+        val timingChanged = listOf("at", "intervalMinutes", "repeatAt", "repeatTimes", "repeatZone", "weekdays")
+            .any { a.o[it] != null && a.o[it] !is JsonNull }
+        val edit = planEdit(draft, original, floor, preserveFutureCalendarStart = !timingChanged)
         val spec = edit.spec.copy(
             goal = goal, reminderText = reminder,
             preauthorizedCallNumber = original.preauthorizedCallNumber.takeIf { keepsCallAuthorization },
         )
-        val timingChanged = listOf("at", "intervalMinutes", "repeatAt", "repeatTimes", "repeatZone", "weekdays")
-            .any { a.o[it] != null && a.o[it] !is JsonNull }
-        return edit.copy(spec = spec, startAtMs = edit.startAtMs.takeIf { timingChanged })
+        return edit.copy(spec = spec, calendarNotBeforeMs = first?.takeIf { it > 0 })
     }
 }

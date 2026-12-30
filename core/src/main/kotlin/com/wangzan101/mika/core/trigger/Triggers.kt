@@ -69,6 +69,8 @@ data class TriggerDefinition(
     val followsDevice: Boolean? = null,
     /** Same as above, for the custom execution window's [executionWindowZone]. */
     val executionWindowFollowsDevice: Boolean? = null,
+    /** The first calendar run must not be earlier than this instant. Cleared after the first claim. */
+    val calendarNotBeforeMs: Long? = null,
 ) {
     init {
         require(id.isNotBlank() && threadId.isNotBlank() && goal.isNotBlank())
@@ -201,7 +203,7 @@ class MemoryTriggerStore(initial: TriggerSnapshot = TriggerSnapshot(emptyList(),
             ledger[window.key] = window
             triggers[t.id] = when {
                 t.calendarTime != null -> t.copy(nextAtMs = nextCalendarAt(t.calendarClocks(), t.calendarZone!!,
-                    t.calendarDays, nowMs))
+                    t.calendarDays, nowMs), calendarNotBeforeMs = null)
                 interval != null -> t.copy(nextAtMs = t.nextAtMs + (missed + 1) * interval)
                 else -> t.copy(enabled = false)
             }
@@ -305,7 +307,8 @@ fun TriggerDefinition.rescheduleEdit(nextAtMs: Long): TriggerEdit {
     } ?: clocks.singleOrNull()
     val times = if (calendarTime == null) emptyList()
         else normalizedCalendarTimes(listOfNotNull(local) + (clocks - setOfNotNull(moved)))
-    return TriggerEdit(spec.copy(calendarTime = times.firstOrNull(), calendarTimes = times), startAtMs = nextAtMs)
+    return TriggerEdit(spec.copy(calendarTime = times.firstOrNull(), calendarTimes = times), startAtMs = nextAtMs,
+        calendarNotBeforeMs = nextAtMs.takeIf { calendarTime != null })
 }
 
 /** Plan after rescheduling; the enabled rule is the same as other edits, see [edited]. Saving and preview share this conversion. */
@@ -404,8 +407,17 @@ class TriggerEngine(private val store: TriggerStore, private val scheduleAlarm: 
                 executionWindowZone = if (windowFollows == true) toZone.id else spec.executionWindowZone,
                 executionWindowFollowsDevice = windowFollows,
             )
-            if (moved != spec) store.upsert(t.edited(TriggerEdit(moved, startAtMs =
-                if (moveCalendar) nextCalendarAt(t.calendarClocks(), toZone.id, t.calendarDays, nowMs) else null), store.windows()))
+            if (moved == spec) return@forEach
+            val edit = if (moveCalendar) {
+                val clocks = t.calendarClocks()
+                // Old records did not store the first-run floor. When the original plan skipped a clock time that should have occurred, conservatively keep the already scheduled time.
+                val floor = t.calendarNotBeforeMs ?: t.nextAtMs.takeIf {
+                    it > nextCalendarAt(clocks, t.calendarZone!!, t.calendarDays, nowMs)
+                }
+                val after = maxOf(nowMs, (floor ?: 0L) - 1)
+                TriggerEdit(moved, nextCalendarAt(clocks, toZone.id, t.calendarDays, after), calendarNotBeforeMs = floor)
+            } else TriggerEdit(moved)
+            store.upsert(t.edited(edit, store.windows()))
         }
         rearm(nowMs)
     }

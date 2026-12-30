@@ -50,13 +50,15 @@ class ProjectDeleter(
         val deletedIds = withContext(io) {
             // Collect the members once more after the tasks have stopped (new sidecar files may have been written meanwhile), then delete the records and the project definition
             val allMembers = (memberIds + memberConversationIds(projectId)).distinct()
-            for (id in allMembers) {
-                forgetRemoteTasks(id)
-                conversations.delete(id)
+            val removed = projects.deleteWithMembers(projectId) {
+                for (id in allMembers) {
+                    forgetRemoteTasks(id)
+                    conversations.delete(id)
+                }
             }
-            projects.delete(projectId)
+            if (!removed) return@withContext null
             allMembers
-        }
+        } ?: return
         try { deleteProjectWorkspace(projectId) } catch (e: CancellationException) { throw e } catch (_: Exception) { }
         try { onDeleted(projectId, deletedIds) } catch (e: CancellationException) { throw e } catch (_: Exception) { }
     }

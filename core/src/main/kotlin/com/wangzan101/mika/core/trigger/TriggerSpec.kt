@@ -82,6 +82,7 @@ data class TriggerState(
     val baselineValue: String? = null,
     val baselineAtMs: Long? = null,
     val lastFiredAtMs: Long? = null,
+    val calendarNotBeforeMs: Long? = null,
 ) {
     fun withoutConditionHistory(): TriggerState = copy(
         lastConditionMet = null, lastValue = null, baselineValue = null, baselineAtMs = null, lastFiredAtMs = null,
@@ -100,7 +101,7 @@ val TriggerDefinition.spec: TriggerSpec
     )
 
 val TriggerDefinition.state: TriggerState
-    get() = TriggerState(nextAtMs, enabled, lastConditionMet, lastValue, baselineValue, baselineAtMs, lastFiredAtMs)
+    get() = TriggerState(nextAtMs, enabled, lastConditionMet, lastValue, baselineValue, baselineAtMs, lastFiredAtMs, calendarNotBeforeMs)
 
 fun TriggerDefinition.withSpec(spec: TriggerSpec): TriggerDefinition = copy(
     goal = spec.goal, conditionGoal = spec.conditionGoal, reminderText = spec.reminderText, idleOnly = spec.idleOnly,
@@ -115,7 +116,7 @@ fun TriggerDefinition.withSpec(spec: TriggerSpec): TriggerDefinition = copy(
 fun TriggerDefinition.withState(state: TriggerState): TriggerDefinition = copy(
     nextAtMs = state.nextAtMs, enabled = state.enabled, lastConditionMet = state.lastConditionMet,
     lastValue = state.lastValue, baselineValue = state.baselineValue, baselineAtMs = state.baselineAtMs,
-    lastFiredAtMs = state.lastFiredAtMs,
+    lastFiredAtMs = state.lastFiredAtMs, calendarNotBeforeMs = state.calendarNotBeforeMs,
 )
 
 /**
@@ -123,7 +124,10 @@ fun TriggerDefinition.withState(state: TriggerState): TriggerDefinition = copy(
  * A non-null [startAtMs] means this edit set the next time (the user changed the time, or the schedule rule changed and needs recomputing); null means untouched, and the stored next time is kept as is.
  * [keepsSchedule] means the edit did not touch the schedule rule: saving keeps the rule currently in storage, so schedule changes made elsewhere while the editor was open are not overwritten by the stale form.
  */
-data class TriggerEdit(val spec: TriggerSpec, val startAtMs: Long? = null, val keepsSchedule: Boolean = false)
+data class TriggerEdit(
+    val spec: TriggerSpec, val startAtMs: Long? = null, val keepsSchedule: Boolean = false,
+    val calendarNotBeforeMs: Long? = null,
+)
 
 /**
  * The single landing point for all edits, called on the latest stored plan: the config is replaced, run state is kept as is. State changes only in these three cases:
@@ -137,7 +141,8 @@ fun TriggerDefinition.edited(edit: TriggerEdit, windows: List<TriggerWindow>): T
     val next = if (edit.keepsSchedule) edit.spec.withSchedule(current.schedule) else edit.spec
     var state = state
     edit.startAtMs?.let { at ->
-        state = state.copy(nextAtMs = at, enabled = state.enabled || (at != state.nextAtMs && slotTaken(windows)))
+        state = state.copy(nextAtMs = at, calendarNotBeforeMs = edit.calendarNotBeforeMs,
+            enabled = state.enabled || (at != state.nextAtMs && slotTaken(windows)))
     }
     if (!next.sameCheckAs(current)) state = state.withoutConditionHistory()
     return withSpec(next).withState(state)

@@ -36,6 +36,7 @@ private data class DiscordState(
     val pending: List<PendingChannelMessage> = emptyList(),
     val acknowledgedMessages: List<String> = emptyList(),
     val dmHistoryCursor: String? = null,
+    val pendingHistoryFrom: String? = null,
 ) {
     fun ledger() = ChannelLedger(pending, acknowledgedMessages)
     fun with(ledger: ChannelLedger) = copy(pending = ledger.pending, acknowledgedMessages = ledger.acknowledged)
@@ -116,8 +117,21 @@ class DiscordStore internal constructor(
 
     @Synchronized fun pending(): List<PendingChannelMessage> = state.pending
 
-    /** Largest persisted message id in the owner's DM; channel messages don't advance DM catch-up. */
-    @Synchronized fun catchUpCursor(): String? = state.dmHistoryCursor
+    /** Retry from the original position while a catch-up is incomplete; live DMs still advance the highest persisted message id. */
+    @Synchronized fun catchUpCursor(): String? = state.pendingHistoryFrom ?: state.dmHistoryCursor
+
+    @Synchronized internal fun beginCatchUp(account: DiscordAccount): String? {
+        if (current() != account) return null
+        val after = catchUpCursor() ?: return null
+        if (state.pendingHistoryFrom == null) writeState(state.copy(pendingHistoryFrom = after))
+        return after
+    }
+
+    @Synchronized internal fun completeCatchUp(account: DiscordAccount, after: String) {
+        if (current() == account && state.pendingHistoryFrom == after) {
+            writeState(state.copy(pendingHistoryFrom = null))
+        }
+    }
 
     @Synchronized fun acknowledge(messageId: String, privateMessage: Boolean = false) {
         val dmCursor = if (privateMessage) latestMessageId(state.dmHistoryCursor, messageId) else state.dmHistoryCursor

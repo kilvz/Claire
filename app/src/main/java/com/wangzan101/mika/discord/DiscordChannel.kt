@@ -100,8 +100,8 @@ class DiscordChannel(
     suspend fun handleIncoming(message: DiscordMessage) {
         val input = sink ?: return
         if (message.author.bot) return
-        // Stickers aren't in attachments (the protocol puts them in stickers): "@Claire + a sticker" carries something we can't receive, so don't ignore it as a bare @ mention
-        val stickers = message.stickers.isNotEmpty()
+        // Stickers live in sticker_items or the legacy stickers field; "@Claire + a sticker" must not be treated as a bare @ mention.
+        val stickers = message.stickerItems.isNotEmpty() || message.stickers.isNotEmpty()
         val peer: ChannelPeer
         val body: String
         if (message.guildId == null) {
@@ -159,8 +159,12 @@ class DiscordChannel(
     suspend fun catchUp() {
         sink ?: return
         val account = store.current()?.takeIf { it.enabled } ?: return
-        val after = store.catchUpCursor() ?: return
-        for (message in api.messagesAfter(account.botToken, account.dmChannelId, after)) handleIncoming(message)
+        val after = store.beginCatchUp(account) ?: return
+        for (message in api.messagesAfter(account.botToken, account.dmChannelId, after)) {
+            if (store.current() != account || sink == null) return
+            handleIncoming(message)
+        }
+        store.completeCatchUp(account, after)
     }
 
     /** After connecting (or continuing to connect) to the gateway, submit the unconfirmed messages again.*/

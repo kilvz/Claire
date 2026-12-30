@@ -110,7 +110,12 @@ internal class TypeText(f: ScreenFamily) : ScreenTool(f, "type_text") {
         failed?.let { return it }
         return when (target) {
             is FieldAim.Point -> located(ctx, target, typeInto(ctx, text, enter) { ctx.screen.typeAt(target.x, target.y, text) })
-            else -> ctx.withPortRef((target as FieldAim.Ref).ref) { ref -> typeInto(ctx, text, enter) { ctx.screen.typeText(ref?.first, ref?.second, text) } }
+            else -> {
+                // Record the resourceId of an input where typing with ref succeeded: phone_run recognizes it later when several inputs share the same name
+                val typedId = (target as FieldAim.Ref).ref?.first?.let { r -> ctx.lastSnapshot?.elements?.firstOrNull { it.ref == r }?.resourceId }
+                ctx.withPortRef(target.ref) { ref -> typeInto(ctx, text, enter) { ctx.screen.typeText(ref?.first, ref?.second, text) } }
+                    .also { r -> if (r.content["ok"] == JsonPrimitive(true)) typedId?.let { ctx.typedResourceIds += it } }
+            }
         }
     }
 

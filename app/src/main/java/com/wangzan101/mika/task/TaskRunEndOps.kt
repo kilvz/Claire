@@ -191,7 +191,7 @@ internal fun TaskService.recordTurn(store: ConversationStore, run: TaskRun, end:
         val saved = store.append(run.conversationId, turn, files, runEpoch = run.conversationEpoch)
         // For scheduled runs, the conversation the user has open must get it too; when the front desk is following this run, it reports it; results from data sources go into the mini app, not the conversation
         if (saved && run.triggerWindowKey != null && run.miniappFeed == null &&
-            !(application as com.wangzan101.mika.MikaApp).deskReportsEnding(run.key, end)) reportScheduled(store, run.conversationId, turn, files)
+            !(application as com.wangzan101.mika.MikaApp).deskReportsEnding(run.key, end)) reportScheduled(store, run.conversationId, turn, files, run.key)
     }
         .onFailure { MikaLog.w(TAG, "could not save conversation turn", it) }
 }

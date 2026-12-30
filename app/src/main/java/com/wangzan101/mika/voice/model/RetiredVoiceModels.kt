@@ -43,6 +43,20 @@ object RetiredVoiceModels {
         }
     }
 
+    /**
+     * ElevenLabs preset voices hard-coded by versions up to 0.1.74: some were retired, some expire on 2026-12-31, and none has a replacement available to every account
+     * (https://github.com/wangzan101/Mika/issues/1657). Catalog entries still holding this list as-is are cleared ([withoutPresetVoices]);
+     * if the user separately chose one of them, synthesis checks whether the account still has it (VendorTts.elevenLabs).
+     */
+    val ELEVENLABS_PRESET_VOICES = listOf("21m00Tcm4TlvDq8ikWAM", "EXAVITQu4vr4xnSDxMaL", "pNInz6obpgDQGcFmaJgB", "ErXwobaYiN019PkySvjV")
+
+    /** Remove voices from models still using the old preset list; models whose list came from the account keep it unchanged. */
+    fun withoutPresetVoices(model: VoiceModel): VoiceModel {
+        val tts = model.tts ?: return model
+        if (tts.protocol != TtsProtocol.ElevenLabsSpeech || tts.voices != ELEVENLABS_PRESET_VOICES) return model
+        return model.copy(tts = tts.copy(voice = tts.voice.takeUnless { it in ELEVENLABS_PRESET_VOICES }.orEmpty(), voices = emptyList()))
+    }
+
     /** Models currently shut down on expiry with no replacement; add them here when they appear. */
     val shutdowns: List<Shutdown> = emptyList()
 

@@ -37,10 +37,12 @@ val DEEPSEEK_OFF_PEAK_WINDOWS = listOf(
 )
 const val DEEPSEEK_OFF_PEAK_ZONE = "UTC"
 
-private fun localMinuteAt(date: LocalDate, minute: Int, zone: ZoneId): Long = when (minute) {
-    0 -> date.atStartOfDay(zone).toInstant().toEpochMilli()
-    24 * 60 -> date.plusDays(1).atStartOfDay(zone).toInstant().toEpochMilli()
-    else -> date.atTime(LocalTime.of(minute / 60, minute % 60)).atZone(zone).toInstant().toEpochMilli()
+private fun localMinuteAt(date: LocalDate, minute: Int, zone: ZoneId): Long {
+    val local = date.atStartOfDay().plusMinutes(minute.toLong())
+    // Boundaries inside a DST gap use the instant of the transition. Direct atZone would shift minutes inside the gap outside the window.
+    val transition = zone.rules.getTransition(local)
+    if (transition != null && transition.isGap) return transition.instant.toEpochMilli()
+    return local.atZone(zone).toInstant().toEpochMilli()
 }
 
 /** Returns [atMs] as-is when it is already inside a window, otherwise returns the next opening; windows whose start day is the previous day are also counted as crossing midnight. */
@@ -49,7 +51,8 @@ fun nextExecutionWindowAt(windows: List<ExecutionWindow>, zone: String, atMs: Lo
     val zoneId = ZoneId.of(zone)
     val firstDate = Instant.ofEpochMilli(atMs).atZone(zoneId).toLocalDate().minusDays(1)
     var best: Long? = null
-    repeat(11) { offset ->
+    // Start from yesterday; if the next selected weekday's window is skipped entirely, also cover the following week.
+    repeat(16) { offset ->
         val openingDate = firstDate.plusDays(offset.toLong())
         for (window in windows) {
             if (window.days.isNotEmpty() && openingDate.dayOfWeek.value !in window.days) continue

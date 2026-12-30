@@ -202,7 +202,7 @@ class AndroidSandbox internal constructor(
             n.removePrefix(SandboxPaths.WORKSPACE).trimStart('/')
         }.orEmpty()
         // A failed skill sync does not block commands: when a script cannot run, run_bundled_script reports it truthfully
-        prepare()
+        prepare(network)
         val timeoutSec = ((timeoutMs + 999) / 1000).coerceIn(1, 3600).toInt()
         // From directory creation until the command ends we hold the permit: commands write into the workspace too, and a reset must wait for it to finish before deleting
         var launches = true
@@ -269,7 +269,7 @@ class AndroidSandbox internal constructor(
                 ?: throw SandboxError("path_outside_workspace", "cwd must be a directory inside /workspace.", recoverable = true)
             n.removePrefix(SandboxPaths.WORKSPACE).trimStart('/')
         }.orEmpty()
-        prepare()
+        prepare(network)
         val started = java.util.concurrent.atomic.AtomicReference<Process?>(null)
         val lease = tree.lease(onRevoke = { started.get()?.let(::stopNow) })
         try {
@@ -319,7 +319,7 @@ class AndroidSandbox internal constructor(
         val network = ready.network
         val c = cols.coerceIn(1, 1000)
         val r = rows.coerceIn(1, 1000)
-        prepare()
+        prepare(network)
         val sizeFile = File(dirs.tmp, "pty-${java.util.UUID.randomUUID()}.size")
         val started = java.util.concurrent.atomic.AtomicReference<Process?>(null)
         val revoked = MutableStateFlow(false)
@@ -492,9 +492,11 @@ class AndroidSandbox internal constructor(
         return ScriptManifest.parse(bytes.toString(Charsets.UTF_8))
     }
 
-    override suspend fun prepare() {
+    override suspend fun prepare() = prepare(networkAllowed())
+
+    private suspend fun prepare(network: Boolean) {
         try { sync() } catch (e: CancellationException) { throw e } catch (e: Exception) { MikaLog.w(TAG, "skill sync failed", e) }
-        tree.shared { ProotAcceleration.settle(dirs) }
+        tree.shared { ProotAcceleration.settle(dirs, network) }
     }
 
     private val bundledClient: ByteArray? by lazy(clientScript)

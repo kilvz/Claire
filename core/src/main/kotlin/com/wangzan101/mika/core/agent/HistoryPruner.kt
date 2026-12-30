@@ -84,14 +84,31 @@ object HistoryPruner {
         val k = cut.before(starts.size)
         if (k == 0) return input
         val line = starts[k]
-        val names = callVerbs(input, tools)
-        val screens = screenResults(input)
-        // The most recent full interface read before the line
-        val anchor = (0 until line).lastOrNull { i ->
-            input[i].parts.any { it is Part.ToolResult && (names[it.callId] in FULL_VERBS || screens[it.callId] == true) }
+        val out = input.toMutableList()
+        var calls = emptyMap<String, ArrayDeque<Part.ToolCall>>()
+        var anchor = -1
+        for (i in 0 until line) {
+            val m = input[i]
+            if (m.role == Role.Assistant) calls = m.parts.callsById()
+            if (m.author == Author.User) continue
+            val parts = m.parts.map { p ->
+                when (p) {
+                    is Part.Image -> Part.Text(p.screenshotId?.let(::olderImage) ?: OMITTED_IMAGE)
+                    is Part.ToolResult -> {
+                        val verb = tools.verb(calls[p.callId]?.removeFirstOrNull()?.name)
+                        val result = if ("\"$SCREEN\":{" in p.content) parse(p.content) else null
+                        val screen = result?.get(SCREEN) as? JsonObject
+                        if (verb in FULL_VERBS || screen?.get("full") == JsonPrimitive(true)) anchor = i
+                        shrinkResult(p, verb, if (screen != null) result else null)
+                    }
+                    else -> p
+                }
+            }
+            if (parts != m.parts) out[i] = m.copy(parts = parts)
         }
-        // What the user said (together with photos) is not trimmed
-        return input.mapIndexed { i, m -> if (i >= line || i == anchor || m.author == Author.User) m else shrinkMessage(m, names, screens) }
+        // Call ids can repeat across turns; keep the most recent full screen before the line by message position.
+        if (anchor >= 0) out[anchor] = input[anchor]
+        return out
     }
 
     /**
@@ -129,22 +146,11 @@ object HistoryPruner {
         }
     }
 
-    private fun shrinkMessage(m: Message, names: Map<String, Verb?>, screens: Map<String, Boolean>): Message {
-        val parts = m.parts.map { p ->
-            when (p) {
-                is Part.Image -> Part.Text(p.screenshotId?.let(::olderImage) ?: OMITTED_IMAGE)
-                is Part.ToolResult -> shrinkResult(p, names[p.callId], screens)
-                else -> p
-            }
-        }
-        return if (parts == m.parts) m else m.copy(parts = parts)
-    }
-
-    private fun shrinkResult(p: Part.ToolResult, verb: Verb?, screens: Map<String, Boolean>): Part.ToolResult {
+    private fun shrinkResult(p: Part.ToolResult, verb: Verb?, withScreen: JsonObject?): Part.ToolResult {
         val ways = p.reads.mapNotNull { BY_FORM[it.form] }.toSet()
         val content = when {
             Shrink.Never in ways || verb in REFERENCE_VERBS -> p.content
-            p.callId in screens -> shrinkScreen(p.content)
+            withScreen != null -> JsonObject(withScreen + (SCREEN to JsonPrimitive(OMITTED))).toString()
             Shrink.Interface in ways || verb in INTERFACE_VERBS -> shrinkInterface(p.content)
             verb == Verb.ViewPastScreens -> shrinkRecall(p.content)
             TokenEstimate.of(p.content) > BIG_RESULT_TOKENS -> shrinkRead(p.content)
@@ -162,23 +168,6 @@ object HistoryPruner {
         }).toString()
     }
 
-    private fun callVerbs(messages: List<Message>, tools: ToolIndex): Map<String, Verb?> {
-        val verbs = HashMap<String, Verb?>()
-        messages.forEach { m -> m.parts.filterIsInstance<Part.ToolCall>().forEach { verbs[it.id] = tools.verb(it.name) } }
-        return verbs
-    }
-
-    /** Tool results containing a screen object: callId → whether the screen is full. */
-    private fun screenResults(messages: List<Message>): Map<String, Boolean> {
-        val out = HashMap<String, Boolean>()
-        messages.forEach { m ->
-            m.parts.filterIsInstance<Part.ToolResult>().filter { "\"$SCREEN\":{" in it.content }.forEach { r ->
-                (parse(r.content)?.get(SCREEN) as? JsonObject)?.let { out[r.callId] = it["full"] == JsonPrimitive(true) }
-            }
-        }
-        return out
-    }
-
     private fun shrinkRecall(content: String): String {
         val obj = parse(content) ?: return content
         val shots = obj["screenshots"] as? JsonArray ?: return content
@@ -187,11 +176,6 @@ object HistoryPruner {
             if (o == null || "elementsText" !in o) e else JsonObject(o + ("elementsText" to JsonPrimitive(OMITTED)))
         })
         return JsonObject(obj + ("screenshots" to small)).toString()
-    }
-
-    private fun shrinkScreen(content: String): String {
-        val obj = parse(content) ?: return content
-        return JsonObject(obj + (SCREEN to JsonPrimitive(OMITTED))).toString()
     }
 
     private fun parse(content: String): JsonObject? = try {

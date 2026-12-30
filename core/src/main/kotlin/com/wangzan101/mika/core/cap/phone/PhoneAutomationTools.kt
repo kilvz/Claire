@@ -74,9 +74,12 @@ internal object PhoneCollect : PhoneTool {
         var noNewPages = 0
         var stopped = "page_limit"
         var finalScreen: JsonObject? = null
+        val pageTops = mutableListOf<Map<String, Set<Int>>>()   // Height where each row of text appears on each screen, used to recognize sticky rows
+        var scrolledScreen: JsonObject? = null // When the previous scroll result already carries the whole screen, use this screen directly instead of reading it a second time
         for (page in 0 until pages) {
-            val read = sub.run(Part.ToolCall("${ctx.callId}.read${page + 1}", "phone_list_elements", "{}"))
-            val content = read.content
+            val content = scrolledScreen
+                ?: sub.run(Part.ToolCall("${ctx.callId}.read${page + 1}", "phone_list_elements", "{}")).content
+            scrolledScreen = null
             if (content["ok"] != JsonPrimitive(true)) {
                 stopped = (content["error"] as? JsonPrimitive)?.contentOrNull ?: "read_failed"
                 break
@@ -93,10 +96,13 @@ internal object PhoneCollect : PhoneTool {
                 app = currentApp
             }
             else if (app != null && currentApp != app) { stopped = "app_switched"; break }
-            val lines = pageLines(content, fromY, toY)
+            val entries = pageEntries(content, fromY, toY)
+            val lines = entries.map(PageLine::text)
+            pageTops += entries.groupBy(PageLine::text, PageLine::top).mapValues { it.value.toSet() }
+            val sticky = PhoneAutomationEngine.stickyLines(pageTops)
             val before = collected.size
-            collected = if (direction == "down") PhoneAutomationEngine.appendPage(collected, lines)
-            else PhoneAutomationEngine.prependPage(collected, lines)
+            collected = if (direction == "down") PhoneAutomationEngine.appendPage(collected, lines, sticky)
+            else PhoneAutomationEngine.prependPage(collected, lines, sticky)
             inspected++
             finalScreen = content
             noNewPages = if (collected.size == before) noNewPages + 1 else 0
@@ -119,8 +125,10 @@ internal object PhoneCollect : PhoneTool {
                 break
             }
             scrolled++
+            scrolledScreen = ScrolledScreen.asRead(effectiveScroll.content)
         }
-        val output = collected.take(maxItems)
+        // Sticky rows are carried in on every screen; keep only the first occurrence in the output
+        val output = PhoneAutomationEngine.keepStickyOnce(collected, PhoneAutomationEngine.stickyLines(pageTops)).take(maxItems)
         val joined = output.joinToString("\n")
         return ToolExecution(buildJsonObject {
             put("ok", inspected > 0)
@@ -134,22 +142,29 @@ internal object PhoneCollect : PhoneTool {
             if (stopped == "page_limit" && noNewPages == 0) put("pageLimitNote",
                 "Stopped after $pages screens because of the pages limit; the list may continue. " +
                     "Call phone_collect again (it continues from the current screen) or with a larger pages value to read the rest.")
+            // Stopped at the item limit: the stopping screen just added new rows, so the list likely has more; this screen only took up to the limit, and reading again would re-read the whole screen
+            if (stopped == "item_limit") put("itemLimitNote",
+                "Stopped after $maxItems items because of the maxItems limit; the list may continue. " +
+                    "Call phone_collect again (it continues from the current screen, so rows already read on it will appear again) " +
+                    "or with a larger maxItems value to read the rest.")
             put("truncated", collected.size > maxItems || joined.length > 49_000)
             put("text", Untrusted.wrapWithin(joined, 50_000))
             finalScreen?.get("snapshotId")?.let { put("snapshotId", it) }
         })
     }
 
-    private fun pageLines(content: JsonObject, fromY: Int, toY: Int): List<String> {
-        data class Line(val text: String, val top: Int, val bottom: Int, val left: Int)
-        val out = mutableListOf<Line>()
+    internal data class PageLine(val text: String, val top: Int, val bottom: Int, val left: Int)
+
+    /** Text rows within this screen region (sorted by position, duplicate positions removed), with positions; sticky-row detection uses the same extraction. */
+    internal fun pageEntries(content: JsonObject, fromY: Int, toY: Int): List<PageLine> {
+        val out = mutableListOf<PageLine>()
         fun add(value: String?, bounds: JsonArray?) {
             val text = value?.trim()?.replace(Regex("\\s+"), " ").orEmpty()
             if (text.isEmpty()) return
             val top = (bounds?.getOrNull(1) as? JsonPrimitive)?.intOrNull ?: 0
             val bottom = (bounds?.getOrNull(3) as? JsonPrimitive)?.intOrNull ?: 999
             val left = (bounds?.getOrNull(0) as? JsonPrimitive)?.intOrNull ?: 0
-            if (bottom >= fromY && top <= toY) out += Line(text, top, bottom, left)
+            if (bottom >= fromY && top <= toY) out += PageLine(text, top, bottom, left)
         }
         fun visit(node: JsonObject) {
             val bounds = node["bounds"] as? JsonArray
@@ -173,11 +188,11 @@ internal object PhoneCollect : PhoneTool {
             val obj = entry as? JsonObject ?: return@forEach
             add((obj["text"] as? JsonPrimitive)?.contentOrNull, obj["bounds"] as? JsonArray)
         }
-        val sorted = out.sortedWith(compareBy(Line::top, Line::left))
+        val sorted = out.sortedWith(compareBy(PageLine::top, PageLine::left))
         return sorted.filterIndexed { index, line ->
             val previous = sorted.getOrNull(index - 1)
             previous == null || previous.text != line.text || minOf(previous.bottom, line.bottom) <= maxOf(previous.top, line.top)
-        }.map(Line::text)
+        }
     }
 
     /** Rebuilds bounds=[l,t,r,b] (0–999) from an element list's center+size, so the fallback path can reuse the unified position-merging logic. */
